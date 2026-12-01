@@ -37,7 +37,9 @@ public class Server {
         //            Choose the column names and tell the BACKEND PERSON what they are.
 
 
-        HttpServer s = HttpServer.create(new InetSocketAddress(5000), 0);
+        // Render (and other hosts) say which port to use in the PORT environment variable; 5000 on your own computer
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "5000"));
+        HttpServer s = HttpServer.create(new InetSocketAddress(port), 0);
         s.createContext("/", Server::site);
         s.createContext("/api/upload", Server::upload);
         s.createContext("/api/files", Server::files);
@@ -53,7 +55,7 @@ public class Server {
         s.createContext("/api/summary", x -> json(x, 200, "[]"));
         s.createContext("/api/graph", x -> json(x, 200, "[]"));
         s.start();
-        System.out.println("Open http://localhost:5000   (uploads go to " + UPLOADS + ")");
+        System.out.println("Open http://localhost:" + port + "   (uploads go to " + UPLOADS + ")");
     }
 
 
@@ -138,7 +140,8 @@ public class Server {
     // Shows index.html, graph.html, summary.html, css, js, images, video (BackEnd folder stays private)
     static void site(HttpExchange x) throws IOException {
         String path = x.getRequestURI().getPath();
-        if (path.equals("/")) path = "/index.html";
+        // home page: index.html if there is one, otherwise Index_BDO.html (web servers on Linux, like Render, care about upper/lower case)
+        if (path.equals("/")) path = Files.isRegularFile(WEBSITE.resolve("index.html")) ? "/index.html" : "/Index_BDO.html";
         Path file = WEBSITE.resolve(path.substring(1)).normalize();
         boolean ok = file.startsWith(WEBSITE) && Files.isRegularFile(file)
                 && !WEBSITE.relativize(file).getName(0).toString().equalsIgnoreCase("BackEnd");

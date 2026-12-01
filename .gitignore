@@ -19,3 +19,6 @@ Screenshots/results/
 # Editor and Windows files
 .vscode/
 desktop.ini
+
+# Claude Code settings for this computer
+.claude/

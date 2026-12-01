@@ -85,12 +85,11 @@ public final class ItemIconRecognizer {
 
         private static GridLayout detectAt(BufferedImage img, GridLayout template) {
             double[] cols = lineProfile(img, true), rows = lineProfile(img, false);
-            // a slot frame is the icon box plus a 1-px line on each side
-            double frameRatio = (template.cellSize() + 1.0) / template.pitch();
-            double[] x = fitFrames(cols, template.pitch(), frameRatio, template.columns());
-            double[] y = fitFrames(rows, template.pitchY(), frameRatio, 0);
+            double[] x = fitFrames(cols, template.pitch(), template.columns());
+            double[] y = fitFrames(rows, template.pitchY(), 0);
             if (x == null || y == null) return null;
-            int cell = (int) Math.round(template.cellSize() * x[1] / template.pitch());
+            // the icon box lies between a slot frame's two lines: their distance minus one
+            int cell = (int) Math.round((x[4] + y[4]) / 2) - 1;
             return new GridLayout(x[0] + 1, y[0] + 1, x[1], y[1], cell, template.columns(), (int) y[2]);
         }
 
@@ -114,30 +113,39 @@ public final class ItemIconRecognizer {
         }
 
         /**
-         * Best {first frame line, pitch, count} for frames whose two edges are frameRatio * pitch apart. count is
-         * fixed when given (> 0), otherwise the number of consecutive frames found. null if nothing frame-like.
+         * Best {first frame line, pitch, count, frames found, frame width} for slot frames (two lines a frame width
+         * apart, repeating every pitch). The game rounds the slot and the gap between slots separately at each UI
+         * size, so the frame's share of the pitch varies (measured 0.86 - 0.88); every width from FRAME_MIN to
+         * FRAME_MAX of the pitch is tried, and the width returned is the one measured. count is fixed when given
+         * (> 0), otherwise the number of consecutive frames found. null if nothing frame-like.
          */
-        private static double[] fitFrames(double[] profile, double pitch, double frameRatio, int count) {
+        private static double[] fitFrames(double[] profile, double pitch, int count) {
             double max = 0;
             for (double v : profile) max = Math.max(max, v);
             if (max == 0) return null;
             // frame lines: local maxima of the profile
-            List<Integer> lines = new ArrayList<>();
+            // (a frame's far edge may be faint where an icon sits over it, so that edge only needs to be a weak line)
+            List<Integer> lines = new ArrayList<>(), weak = new ArrayList<>();
             for (int i = 1; i + 1 < profile.length; i++) {
-                if (profile[i] >= 0.3 * max && profile[i] >= profile[i - 1] && profile[i] > profile[i + 1]) lines.add(i);
+                if (profile[i] >= profile[i - 1] && profile[i] > profile[i + 1]) {
+                    if (profile[i] >= 0.3 * max) lines.add(i);
+                    if (profile[i] >= 0.15 * max) weak.add(i);
+                }
             }
             double[] best = null;
             for (double p = pitch * 0.9; p <= pitch * 1.1; p += 0.05) {
-                int span = (int) Math.round(p * frameRatio) - 1;
-                // left (top) edges: lines with the other edge of the frame one slot width further on
+              for (int span = (int) Math.floor(p * FRAME_MIN); span <= (int) Math.ceil(p * FRAME_MAX); span++) {
+                // left (top) edges: lines with the other edge of the frame one frame width further on
                 List<Integer> starts = new ArrayList<>();
+                Map<Integer, Integer> width = new HashMap<>();
                 for (int a : lines) {
-                    for (int b : lines) if (Math.abs(b - a - span) <= 1) { starts.add(a); break; }
+                    for (int b : weak) if (Math.abs(b - a - span) <= 1 && !width.containsKey(a)) { starts.add(a); width.put(a, b - a); }
                 }
                 // longest run of starts spaced one pitch apart; one missing line at a time is allowed (an icon
                 // can hide part of a frame), but the run must not start or end with a gap
                 for (int i = 0; i < starts.size(); i++) {
                     int first = starts.get(i), last = first, slots = 1, found = 1;
+                    double widths = width.get(first);
                     for (int j = i + 1; j < starts.size(); j++) {
                         int s = starts.get(j);
                         long k = Math.round((s - first) / p);
@@ -148,15 +156,20 @@ public final class ItemIconRecognizer {
                         last = s;
                         slots = (int) k + 1;
                         found++;
+                        widths += width.get(s);
                     }
                     if (slots < 2 || found < 2 || (count > 0 && slots < count)) continue;
                     if (best == null || slots > best[2] || (slots == best[2] && found > best[3])) {
-                        best = new double[]{first, (last - first) / (double) (slots - 1), slots, found};
+                        best = new double[]{first, (last - first) / (double) (slots - 1), slots, found, widths / found};
                     }
                 }
+              }
             }
             return best;
         }
+
+        /** A slot frame (icon box plus its two lines) is this share of the pitch, at any UI size. */
+        private static final double FRAME_MIN = 0.80, FRAME_MAX = 0.94;
     }
 
     /**
