@@ -1,4 +1,6 @@
-const ONLINE_SERVER = "https://YOUR-JAVA-SERVICE.onrender.com";
+// Server.java serves these pages and the /api addresses from the same site, so online (Render) the API is
+// wherever this page came from. Opened as a plain file, the page talks to Server.java on this computer.
+const ONLINE_SERVER = location.protocol === "file:" ? "http://localhost:5000" : location.origin;
 
 const API = (["localhost", "127.0.0.1"].includes(location.hostname) ? "http://localhost:5000" : ONLINE_SERVER) + "/api",
     $ = id => document.getElementById(id);
