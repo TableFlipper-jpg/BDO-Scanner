@@ -1,0 +1,321 @@
+
+
+/* 1. Base ------------------------------------------------------------------ */
+body {
+    background-color: #2a0404;
+    color: #eeeeee;
+    padding: 23px;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-image: url("../assets/images/black_spirit_by_dreikron_d9prsz0-375w-2x.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+p {
+    color: #d1caca;
+    text-align: center;
+}
+
+
+section {
+    margin-bottom: 25px;
+}
+
+/* 2. Header & navigation --------------------------------------------------- */
+header {
+    background-color: #1b1b1b;
+    color: #d4af37;
+    text-align: center;
+    padding: 23px;
+    border-bottom: 3px solid #8b0000;
+    border-radius: 25px 25px 0 0;
+}
+h1 {
+    margin: 0;
+    padding: 30px;
+    letter-spacing: 3px;
+    border: 3px solid #8b6f2f;
+    border-radius: 38px;
+    cursor: default;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s,
+                letter-spacing 0.3s, text-shadow 0.3s;
+}
+
+
+
+
+/* THIS IS TO DOUBLE THE H1 EFFICET */
+
+h1:hover{
+ margin: 3px; 
+ padding: 23px; 
+ text-align:34px; 
+ cursor: default; 
+ background-color:#2a2a2a;
+ color:tomato; 
+ transition: background-color .3s, color 34s, border-color 3.5s, letter-spacing 32s, text-shadow 3s; 
+
+}
+
+
+h1:hover {
+    background-color: #220202;
+    color: #f0c75e;
+    border: 3px double #d4af37;
+    letter-spacing: 8px;
+    text-shadow: 0 0 12px rgba(240, 199, 94, 0.7);
+}
+
+nav {
+    text-align: center;
+    padding: 15px;
+}
+
+nav a {
+    color: #d4af37;
+    margin: 10px;
+    text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.nav-home img {
+    width: 45px;
+    height: 45px;
+    margin: 35px;
+    padding: 35px;
+    vertical-align: middle;
+}
+
+
+
+
+/* 3. Main ------------------------------------------------------------------ */
+main {
+    background-image: url("../assets/images/images.jpg");
+    padding: 10px;
+    border-radius: 0 0 25px 25px;
+}
+
+/* Home page: Upload and Graph stacked on the left, Summary on the right */
+.card-row {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 25px;
+    align-items: stretch;
+}
+
+.card-row > section {
+    margin-bottom: 0;
+}
+
+.card-row > section:nth-child(1),
+.card-row > section:nth-child(2) {
+    grid-column: 1;
+}
+
+.card-row > section:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+
+
+
+@media (max-width: 800px) {
+    .card-row {
+        grid-template-columns: 1fr;
+    }
+    .card-row > section:nth-child(3) {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+
+
+
+/* 4. Cards (upload / graph / summary) -------------------------------------- */
+.card {
+    color: #ffffff;
+    text-align: center;
+    border-radius: 38px;
+}
+
+.card:hover {
+    background-color: #2a2a2a;
+    color: #f0c75e;
+    border: 5px double #d4af37;
+}
+
+.upload-card, .graph-card {
+    max-width: 100px;
+    max-height: 100px;
+    padding: 110px;
+    margin: 0px;
+}
+
+.upload-card {
+    background-color: #4a1111;
+    border: 2px solid #c9c1c1;
+}
+
+.graph-card {
+    background-color: #252525;
+    border: 2px solid #8b6f2f;
+}
+.summary-card {
+    background-color: #30250f;
+    border: 2px solid #d4af37;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    position: relative;     /* NEW */
+    overflow: hidden; 
+}
+
+/* -------------------------------------------------------------------------Video inside the home page Summary card */
+.card-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.9;           /* lower = softer */
+    filter: brightness(38%); 
+
+    z-index: 0;
+}
+
+.summary-card .card-content {
+    position: relative;     /* keeps the text above the video */
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+
+/* Drag-and-drop highlight (class toggled by main.js) */
+.upload-card.dragover {
+    background-color: #2a2a2a;
+    border: 5px double #d4af37;
+}
+
+/* 5. Upload ---------------------------------------------------------------- */
+.upload-card h2 {
+    font-size: 33px;
+    margin: 0;
+}
+
+#file-input {
+    display: none;
+}
+
+
+#file-name {
+    color: #f0c75e;
+    max-width: 150px;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+}
+
+#file-name.error {
+    color: #ff7b7b;
+}
+
+/* 6. Buttons --------------------------------------------------------------- */
+button,
+.upload-button {
+    display: inline-block;
+    background-color: #d4af37;
+    color: #171717;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+}
+
+button:hover,.upload-button:hover {
+    background-color: #f0c75e;
+}
+
+/* 7. Footer ---------------------------------------------------------------- */
+.site-footer {
+    background-color: #520a0a;
+    color: #d4af37;
+    text-align: center;
+    margin: 80px 0 0 0;
+    padding: 40px 20px 24px;
+    border-top: 2px solid #8b0000;
+    border-radius: 38px;
+    box-sizing: border-box;
+    width: 100%;
+    opacity: 0.95;
+}
+
+.footer-brand {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #d4af37;
+}
+
+.footer-tagline {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: #cccccc;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 28px;
+    margin: 0 auto 24px;
+    padding: 0 0 24px;
+    list-style: none;
+    max-width: 700px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+.footer-links a {
+    color: #d4af37;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    padding: 4px 2px;
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.footer-links a:hover,
+.footer-links a:focus-visible {
+    color: #ffffff;
+    border-bottom-color: #f0c75e;
+}
+
+.footer-copy {
+    margin: 0;
+    font-size: 12px;
+    color: #cccccc;
+}
+
+
+
