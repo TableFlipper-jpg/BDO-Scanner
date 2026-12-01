@@ -1,0 +1,9 @@
+# Kept out of the website image (Server.java would otherwise serve anything in the folder)
+.git
+.claude
+.vscode
+IconGrabber
+tools
+bin
+Screenshots
+**/*.class

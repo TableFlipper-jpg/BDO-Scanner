@@ -354,7 +354,16 @@ public final class QuantityReader {
         while (x >= 0 && col[x] == 0) x--;
         while (x >= 0) {
             if (col[x] == 0) {
-                if (++gap > maxGap) break;
+                if (++gap > maxGap) {
+                    // A "1" is a one-pixel stroke drawn with extra space round it, so at some UI sizes it sits
+                    // up to two columns further off than other characters. Carry on only for a thin, tall stroke.
+                    int next = x;
+                    while (next >= 0 && col[next] == 0 && x - next < 2) next--;
+                    if (next < 0 || col[next] == 0 || !isOne(b, next)) break;
+                    x = next;
+                    gap = 0;
+                    continue;
+                }
                 x--;
                 continue;
             }
@@ -367,6 +376,26 @@ public final class QuantityReader {
         // falls apart into short pieces), but at its left end they are icon detail, not part of the number.
         while (!segs.isEmpty() && !glyphLike(segs.get(0))) segs.remove(0);
         return segs;
+    }
+
+    /**
+     * Whether the ink ending at column right (going left) is a "1": at most two columns wide, with empty columns
+     * on its left, and a strong stroke at least two thirds of the band's text height.
+     */
+    private boolean isOne(float[][] b, int right) {
+        int left = right;
+        while (left - 1 >= 0 && columnHasInk(b, left - 1)) left--;
+        if (right - left + 1 > 2) return false;
+        int strongRows = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = left; x <= right; x++) if (b[y][x] > STRONG) { strongRows++; break; }
+        }
+        return strongRows >= Math.round(h * 0.5);
+    }
+
+    private boolean columnHasInk(float[][] b, int x) {
+        for (int y = 0; y < h; y++) if (b[y][x] > STRONG) return true;
+        return false;
     }
 
     /** Characters are strong strokes, either tall (digits, K) or a small blob at the bottom (decimal point). */
