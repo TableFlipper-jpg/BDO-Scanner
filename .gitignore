@@ -1,0 +1,21 @@
+# Python environment: specific to each computer (recreate with: python -m venv .venv, then pip install requests pillow)
+.venv/
+__pycache__/
+
+# IconGrabber: the Python scraper that downloads the icons, with its output and database
+# (.bdo_cache.sqlite is over GitHub's 100 MB file limit). Kept local only; the scanner uses the converted
+# copies in icons_and_data/.
+IconGrabber/
+# The scripts that convert and name the scraped icons (they need IconGrabber's output). Kept local only.
+tools/
+
+# Java build output (rebuilt on every compile)
+*.class
+bin/
+
+# Scan results written by the scanner
+Screenshots/results/
+
+# Editor and Windows files
+.vscode/
+desktop.ini
