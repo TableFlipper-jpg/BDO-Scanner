@@ -1,0 +1,5 @@
+scanner name,your name
+# Renames items in the scanner's output. Use the name the scanner prints on the left (after the
+# no-Immortals setting has removed "Immortal: "), and the name you want on the right.
+# Useful for items missing from the manifests that share an icon with one that is listed.
+Celerity Draught,Unbridled Celerity Draught
