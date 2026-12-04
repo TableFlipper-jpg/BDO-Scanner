@@ -270,3 +270,26 @@ position: sticky;
 
 
 
+
+/* Scan results under the upload card (filled by main.js after an upload) */
+#scan-result:empty {
+display: none;
+}
+#scan-result {
+color: #ffffff;
+background-color: #252525;
+border: 2px solid #d4af37;
+border-radius: 10px;
+padding: 15px;
+max-height: 400px;
+overflow: auto;
+}
+#scan-result table {
+width: 100%;
+border-collapse: collapse;
+}
+#scan-result th, #scan-result td {
+padding: 4px 8px;
+border-bottom: 1px solid #444444;
+text-align: left;
+}

@@ -51,13 +51,30 @@ public final class QuantityReader {
     // (Measured on two panels: wood 58 -> 84, materials 69 -> 86 of 90 right, elixirs unchanged at 63.)
     private static final int MAX_TINT = 10;
     private static final int MIN_GLYPH_HEIGHT = 4;
-    private final Map<Character, List<float[][]>> glyphs = new TreeMap<>();
+    private final Map<Character, List<float[][]>> glyphs;
+
+    // Any-size mode: the game draws the digit font at a pixel size of its own at each UI size, so instead of
+    // comparing raw pixels, each character is cut out at the screenshot's size and rescaled so the text line is
+    // NORM_H rows tall. Examples from every UI size then share one glyph file.
+    private static final int NORM_H = 12;
+    private final boolean anySize;
+    private int lineTop, lineH;           // text line of the number being read (any-size mode; one reader per read)
 
     /** Empty reader for the standard UI size (reads nothing until glyphs are added or loaded). */
     public QuantityReader() { this(BOX); }
 
     /** Empty reader for slots whose icon box is this many pixels (another in-game UI size). */
-    public QuantityReader(int box) {
+    public QuantityReader(int box) { this(box, new TreeMap<>(), false); }
+
+    /** Empty reader that works at any UI size (its examples are stored rescaled to one text height). */
+    public static QuantityReader anySize() { return new QuantityReader(BOX, new TreeMap<>(), true); }
+
+    /** True for a reader made with {@link #anySize()}. */
+    public boolean isAnySize() { return anySize; }
+
+    private QuantityReader(int box, Map<Character, List<float[][]>> glyphs, boolean anySize) {
+        this.glyphs = glyphs;
+        this.anySize = anySize;
         this.box = box;
         double f = box / (double) BOX;
         top = (int) Math.round(21 * f);
@@ -82,10 +99,13 @@ public final class QuantityReader {
 
     /** Reads the quantity of the cell whose icon box is at (x, y) with the given size in the screenshot. */
     public Quantity read(BufferedImage screenshot, int x, int y, int size) {
+        // any size: read at the cell's own size (geometry scaled to it), sharing this reader's examples
+        if (anySize && size != box) return new QuantityReader(size, glyphs, true).read(screenshot, x, y, size);
         float[][] band = band(screenshot, x, y, size);
         if (band == null || glyphs.isEmpty()) return new Quantity("", -1);
         List<Seg> segs = segments(band);
         while (!segs.isEmpty() && isDot(segs.get(0))) segs.remove(0);
+        if (anySize && !setLine(segs)) return new Quantity("", -1);
 
         // The game writes either plain digits ("17351") or digits, a dot, one digit and K/M ("288.3K"). Read the
         // whole number at once: try every way of grouping the pieces into characters that fits one of those
@@ -232,6 +252,12 @@ public final class QuantityReader {
      * {char, mean difference per column, total difference over all columns compared}.
      */
     private Object[] classify(float[][] b, int x0, int x1, String allowed) {
+        if (anySize) {
+            // compare the character rescaled to the standard text height
+            b = normalize(b, x0, x1);
+            x1 = b[0].length;
+            x0 = 0;
+        }
         char best = '?';
         double bestD = Double.MAX_VALUE, bestTotal = Double.MAX_VALUE;
         for (Map.Entry<Character, List<float[][]>> e : glyphs.entrySet()) {
@@ -253,7 +279,7 @@ public final class QuantityReader {
      * (+-1 px), and the number of columns that was compared over (the piece and the example together).
      */
     private double[] difference(float[][] b, int x0, int x1, float[][] t) {
-        final int H = h;
+        final int H = b.length; // the band's rows, or NORM_H for a rescaled character
         int w = x1 - x0, tw = t[0].length;
         if (Math.abs(tw - w) > 1) return new double[]{Double.MAX_VALUE, 0};
         double best = Double.MAX_VALUE;
@@ -428,6 +454,62 @@ public final class QuantityReader {
         return new Seg(x0, x1, ink);
     }
 
+    // ---------------------------------------------------------------- any-size mode
+
+    /**
+     * Finds the text line of the number: the median top and bottom row of its tall pieces (digits and letters;
+     * dots and scraps are left out). False if there is nothing tall enough to be text.
+     */
+    private boolean setLine(List<Seg> segs) {
+        List<Integer> tops = new ArrayList<>(), bottoms = new ArrayList<>();
+        for (Seg s : segs) {
+            int t = h, bt = -1;
+            for (int y = 0; y < h; y++) {
+                for (int x = s.x0(); x < s.x1(); x++) {
+                    if (s.ink()[y][x] > STRONG) { t = Math.min(t, y); bt = Math.max(bt, y); }
+                }
+            }
+            if (bt - t + 1 >= MIN_GLYPH_HEIGHT) { tops.add(t); bottoms.add(bt); }
+        }
+        if (tops.isEmpty()) return false;
+        tops.sort(null);
+        bottoms.sort(null);
+        lineTop = tops.get(tops.size() / 2);
+        lineH = Math.max(MIN_GLYPH_HEIGHT, bottoms.get(bottoms.size() / 2) - lineTop + 1);
+        return true;
+    }
+
+    /**
+     * Columns [x0, x1) of the band, rows of the text line plus one row above and below (so a +-1 alignment
+     * still has room), rescaled by area averaging so the text line is NORM_H rows tall; the width keeps the
+     * character's proportions. Returns NORM_H + 2 rows.
+     */
+    private float[][] normalize(float[][] b, int x0, int x1) {
+        double k = NORM_H / (double) lineH;               // target pixels per source pixel
+        int tw = Math.max(1, (int) Math.round((x1 - x0) * k)), th = NORM_H + 2;
+        double sy0 = lineTop - 1 / k;                      // one target row above the line
+        float[][] out = new float[th][tw];
+        for (int ty = 0; ty < th; ty++) {
+            double ya = sy0 + ty / k, yb = ya + 1 / k;
+            for (int tx = 0; tx < tw; tx++) {
+                double xa = x0 + tx / k, xb = xa + 1 / k, sum = 0, area = 0;
+                for (int sy = (int) Math.floor(ya); sy < Math.ceil(yb); sy++) {
+                    double oy = Math.min(yb, sy + 1) - Math.max(ya, sy);
+                    if (oy <= 0) continue;
+                    for (int sx = (int) Math.floor(xa); sx < Math.ceil(xb); sx++) {
+                        double ox = Math.min(xb, sx + 1) - Math.max(xa, sx);
+                        if (ox <= 0) continue;
+                        float v = sy >= 0 && sy < h && sx >= x0 && sx < x1 ? b[sy][sx] : 0;
+                        sum += v * ox * oy;
+                        area += ox * oy;
+                    }
+                }
+                out[ty][tx] = area > 0 ? (float) (sum / area) : 0;
+            }
+        }
+        return out;
+    }
+
     // ---------------------------------------------------------------- training and storage
 
     /**
@@ -435,6 +517,7 @@ public final class QuantityReader {
      * split into exactly that many characters.
      */
     public boolean learn(BufferedImage screenshot, int x, int y, int size, String text) {
+        if (anySize && size != box) return new QuantityReader(size, glyphs, true).learn(screenshot, x, y, size, text);
         float[][] b = band(screenshot, x, y, size);
         if (b == null) return false;
         List<Seg> segs = segments(b);
@@ -451,10 +534,11 @@ public final class QuantityReader {
             n--;
         }
         if (segs.size() != n) return false;
+        if (anySize && !setLine(segs)) return false;
         for (int i = 0; i < segs.size(); i++) {
             Seg s = segs.get(i);
-            float[][] g = new float[h][s.x1() - s.x0()];
-            for (int row = 0; row < h; row++) System.arraycopy(s.ink()[row], s.x0(), g[row], 0, s.x1() - s.x0());
+            float[][] g = anySize ? normalize(s.ink(), s.x0(), s.x1()) : new float[h][s.x1() - s.x0()];
+            if (!anySize) for (int row = 0; row < h; row++) System.arraycopy(s.ink()[row], s.x0(), g[row], 0, s.x1() - s.x0());
             glyphs.computeIfAbsent(text.charAt(i), k -> new ArrayList<>()).add(g);
         }
         return true;
@@ -466,13 +550,18 @@ public final class QuantityReader {
     public static QuantityReader load(Path file) throws IOException {
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         int box = BOX; // a "#box <px>" line gives the UI size the glyphs were made at (none: the standard 34)
-        for (String line : lines) if (line.startsWith("#box ")) box = Integer.parseInt(line.substring(5).trim());
-        QuantityReader r = new QuantityReader(box);
+        boolean any = false; // "#any-size": examples rescaled to one text height, for every UI size
+        for (String line : lines) {
+            if (line.startsWith("#box ")) box = Integer.parseInt(line.substring(5).trim());
+            if (line.startsWith("#any-size")) any = true;
+        }
+        QuantityReader r = any ? anySize() : new QuantityReader(box);
+        int rowsPerGlyph = any ? NORM_H + 2 : r.h;
         for (String line : lines) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] rows = line.substring(2).split("/");
-            float[][] g = new float[r.h][rows[0].length()];
-            for (int y = 0; y < r.h && y < rows.length; y++) {
+            float[][] g = new float[rowsPerGlyph][rows[0].length()];
+            for (int y = 0; y < rowsPerGlyph && y < rows.length; y++) {
                 for (int x = 0; x < rows[y].length(); x++) g[y][x] = (rows[y].charAt(x) - '0') / 9f;
             }
             r.glyphs.computeIfAbsent(line.charAt(0), k -> new ArrayList<>()).add(g);
@@ -482,12 +571,18 @@ public final class QuantityReader {
 
     public void save(Path file) throws IOException {
         List<String> lines = new ArrayList<>();
-        lines.add("# Quantity font glyphs for QuantityReader (" + box + " px icon box). <char> <rows separated by />, ink 0-9.");
-        if (box != BOX) lines.add("#box " + box);
+        if (anySize) {
+            lines.add("# Quantity font glyphs for QuantityReader, any UI size (rescaled to a " + NORM_H
+                    + " px text line). <char> <rows separated by />, ink 0-9.");
+            lines.add("#any-size");
+        } else {
+            lines.add("# Quantity font glyphs for QuantityReader (" + box + " px icon box). <char> <rows separated by />, ink 0-9.");
+            if (box != BOX) lines.add("#box " + box);
+        }
         for (Map.Entry<Character, List<float[][]>> e : glyphs.entrySet()) {
             for (float[][] g : e.getValue()) {
                 StringBuilder sb = new StringBuilder().append(e.getKey()).append(' ');
-                for (int y = 0; y < h; y++) {
+                for (int y = 0; y < g.length; y++) {
                     if (y > 0) sb.append('/');
                     for (float v : g[y]) sb.append((char) ('0' + Math.round(v * 9)));
                 }
@@ -513,9 +608,10 @@ public final class QuantityReader {
         BufferedImage img = ImageIO.read(Path.of(args[0]).toFile());
         ItemIconRecognizer.GridLayout layout =
                 ItemIconRecognizer.GridLayout.detect(img, ItemIconRecognizer.GridLayout.WAREHOUSE_PANEL);
-        // each in-game UI size gets its own glyph file, made at that size
-        QuantityReader r = Files.exists(out) ? load(out) : new QuantityReader(layout.cellSize());
-        if (Math.abs(r.box() - layout.cellSize()) > 1) {
+        // each in-game UI size gets its own glyph file, made at that size; a file named *-any.txt is for every size
+        boolean any = out.getFileName().toString().endsWith("-any.txt");
+        QuantityReader r = Files.exists(out) ? load(out) : any ? anySize() : new QuantityReader(layout.cellSize());
+        if (!r.isAnySize() && Math.abs(r.box() - layout.cellSize()) > 1) {
             System.out.println("This screenshot's slots are " + layout.cellSize() + " px but " + out + " is for "
                     + r.box() + " px slots (another UI size). Use a glyph file for this size, e.g. quantity-glyphs-"
                     + layout.cellSize() + ".txt");

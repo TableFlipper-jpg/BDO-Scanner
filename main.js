@@ -1,9 +1,19 @@
-// Server.java serves these pages and the /api addresses from the same site, so online (Render) the API is
-// wherever this page came from. Opened as a plain file, the page talks to Server.java on this computer.
-const ONLINE_SERVER = location.protocol === "file:" ? "http://localhost:5000" : location.origin;
+// Where the scanner (Server.java) is:
+//  - pages on Render: the PC running start-backend.bat, reached through its ngrok address:
+//    (the ngrok address from start-backend.bat, with https:// and no slash at the end).
+//  - pages from Server.java itself (http://localhost:5000): the same site.
+//  - opened as a plain file: Server.java on this computer.
+const PC_BACKEND = "https://overlying-levitator-tingle.ngrok-free.dev";
 
-const API = (["localhost", "127.0.0.1"].includes(location.hostname) ? "http://localhost:5000" : ONLINE_SERVER) + "/api",
+const LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+const ONLINE_SERVER = location.protocol === "file:" ? "http://localhost:5000"
+    : (!LOCAL && PC_BACKEND) ? PC_BACKEND : location.origin;
+
+const API = ONLINE_SERVER + "/api",
     $ = id => document.getElementById(id);
+
+// ngrok's free plan shows a "you are about to visit" page instead of the answer unless this header is sent
+const HEADERS = { "ngrok-skip-browser-warning": "1" };
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 
@@ -20,9 +30,9 @@ function makeTable(box, rows) {
 function load(path, id) {
     const box = $(id);
     if (!box) return;
-    return fetch(API + path).then(r => r.ok ? r.json() : Promise.reject())
+    return fetch(API + path, { headers: HEADERS }).then(r => r.ok ? r.json() : Promise.reject())
         .then(rows => makeTable(box, rows))
-        .catch(() => box.textContent = "Could not load data.");
+        .catch(() => box.textContent = "Could not reach the scanner. Is it running?");
 }
 
 
@@ -36,10 +46,18 @@ function chooseFile(file) {
     if (!ok) return;
     const form = new FormData();
     form.append("file", file);
-    return fetch(API + "/upload", { method: "POST", body: form })
-        .then(r => r.ok || Promise.reject())
-        .then(() => { label.textContent = "Uploaded: " + file.name; return load("/files", "uploads-container"); })
-        .catch(() => { label.className = "error"; label.textContent = "Upload failed. Please try again."; });
+    label.textContent = "Uploading and scanning " + file.name + "... (this can take a minute)";
+    const result = $("scan-result");
+    if (result) result.textContent = "";
+    // the answer comes back once the scanner is done: {status:"ok", rows:[...]} or {status:"saved", message}
+    return fetch(API + "/upload", { method: "POST", body: form, headers: HEADERS })
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(answer => {
+            label.textContent = answer.status === "ok" ? "Scanned: " + file.name : answer.message || "Uploaded: " + file.name;
+            if (result && answer.rows) makeTable(result, answer.rows);
+            return load("/files", "uploads-container");
+        })
+        .catch(() => { label.className = "error"; label.textContent = "Upload failed. Is the scanner running? Please try again."; });
 }
 
 if ($("file-input")) $("file-input").onchange = e => { chooseFile(e.target.files[0]); e.target.value = ""; };

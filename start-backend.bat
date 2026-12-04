@@ -1,0 +1,22 @@
+@echo off
+rem Option B: the website stays on Render, the scanner runs on THIS computer.
+rem   1. the backend (Server.java, only the /api part) on port 5000
+rem   2. the scanner (bdo-test\Main.java), which scans each uploaded screenshot
+rem   3. ngrok, which gives this computer a fixed public address the Render website talks to
+rem One-time setup: see the comments at NGROK_DOMAIN below. Close the three windows to stop.
+cd /d "%~dp0"
+
+rem Your free ngrok address (dashboard.ngrok.com > Domains). Also put it in main.js as PC_BACKEND.
+set NGROK_DOMAIN=overlying-levitator-tingle.ngrok-free.dev
+
+start "BDO backend" cmd /k "set BDO_API_ONLY=1&& java Server.java"
+start "BDO scanner" cmd /k "cd bdo-test && java Main"
+
+where ngrok >nul 2>nul
+if errorlevel 1 (
+    echo ngrok is not installed, so the website on Render cannot reach this computer yet.
+    echo Install it with:  winget install ngrok.ngrok   then run:  ngrok config add-authtoken YOUR-TOKEN
+    pause
+    exit /b
+)
+start "BDO tunnel" cmd /k ngrok http --url=%NGROK_DOMAIN% 5000

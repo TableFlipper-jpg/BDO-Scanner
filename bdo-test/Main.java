@@ -31,12 +31,14 @@ public class Main {
 
     // Folder that holds the icons (the "png" folders), the manifest.csv / manifest.json files and
     // quantity-glyphs.txt. Sub-folders are searched.
-    private static final Path ICONS_AND_DATA =
-            Path.of("C:/Users/ninja/Links/BDOScanner/BDOScanner/icons_and_data");
+    // BDO_DATA overrides it (the Dockerfile sets it for Render).
+    private static final Path ICONS_AND_DATA = Path.of(System.getenv().getOrDefault("BDO_DATA",
+            "C:/Users/ninja/Links/BDOScanner/BDOScanner/icons_and_data"));
 
-    // Folder watched for new screenshots (or pass a folder or a single file as the first argument).
-    private static final Path SCREENSHOTS =
-            Path.of("C:/Users/ninja/Links/BDOScanner/BDOScanner/Screenshots");
+    // Folder watched for new screenshots (or pass a folder or a single file as the first argument). BDO_UPLOADS
+    // overrides it: the same setting tells Server.java where to save uploads, so the two always use one folder.
+    private static final Path SCREENSHOTS = Path.of(System.getenv().getOrDefault("BDO_UPLOADS",
+            "C:/Users/ninja/Links/BDOScanner/BDOScanner/Screenshots"));
 
     // The storage holds no Immortal items: report "Fury Draught", not "Immortal: Fury Draught" (same picture).
     private static final boolean NO_IMMORTALS = true;
@@ -63,6 +65,22 @@ public class Main {
         Map<Path, Long> scanned = new HashMap<>(); // file -> last-modified time it was scanned at
         try (WatchService watcher = folder.getFileSystem().newWatchService()) {
             folder.register(watcher, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_MODIFY);
+            // Screenshots that arrived while the icons were loading (or while the scanner was not running) have
+            // no results yet: scan them now. (On Render the service sleeps when idle and an upload can wake it.)
+            try (var list = Files.list(folder)) {
+                for (Path file : list.filter(p -> p.getFileName().toString().toLowerCase().endsWith(".png")).sorted().toList()) {
+                    if (hasResults(file)) continue;
+                    BufferedImage image = waitUntilReadable(file);
+                    if (image == null) continue;
+                    scanned.put(file, Files.getLastModifiedTime(file).toMillis());
+                    try {
+                        scan(recognizer, file, image);
+                    } catch (RuntimeException | IOException e) {
+                        System.out.println("Could not scan " + file.getFileName() + ": " + e);
+                    }
+                    System.out.println();
+                }
+            }
             System.out.println("Watching " + folder.toAbsolutePath() + " for new .png screenshots (Ctrl+C to stop)");
             while (true) {
                 WatchKey key = watcher.take();
@@ -93,6 +111,14 @@ public class Main {
                 }
             }
         }
+    }
+
+    /** True if results/<name>-totals.csv exists and is newer than the screenshot (it was scanned already). */
+    private static boolean hasResults(Path screenshot) throws IOException {
+        String n = screenshot.getFileName().toString();
+        Path totals = screenshot.resolveSibling("results").resolve(n.substring(0, n.lastIndexOf('.')) + "-totals.csv");
+        return Files.exists(totals)
+                && Files.getLastModifiedTime(totals).compareTo(Files.getLastModifiedTime(screenshot)) >= 0;
     }
 
     /**
@@ -138,6 +164,9 @@ public class Main {
                     + " examples yet, so quantities will be unreliable. Label one screenshot at this size and run:");
             System.out.println("!!   java QuantityReader <screenshot.png> <labels.txt> ../icons_and_data/quantity-glyphs-"
                     + layout.cellSize() + ".txt");
+        } else if (!recognizer.hasOwnQuantityGlyphsFor(layout.cellSize())) {
+            System.out.println("Note: " + layout.cellSize() + " px slots have no digit examples of their own, so quantities are"
+                    + " read with the any-size examples (a little less exact; check the CHECK THESE list).");
         }
         System.out.printf("Grid: first slot at (%.0f, %.0f), %d px slots, pitch %.2f x %.2f, %d x %d%n",
                 layout.firstX(), layout.firstY(), layout.cellSize(), layout.pitch(), layout.pitchY(),

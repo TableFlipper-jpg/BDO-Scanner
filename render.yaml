@@ -1,0 +1,12 @@
+# Render Blueprint: in the Render dashboard choose New > Blueprint and pick this repository, and Render creates
+# this service. It is a Web Service built from the Dockerfile, because the website needs Java running
+# (Server.java for uploads, bdo-test/Main.java for scanning); a Static Site can only hand out files.
+services:
+  - type: web
+    name: bdo-scanner
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true

@@ -84,21 +84,27 @@ public final class ItemIconRecognizer {
         }
 
         private static GridLayout detectAt(BufferedImage img, GridLayout template) {
-            double[] cols = lineProfile(img, true), rows = lineProfile(img, false);
-            double[] x = fitFrames(cols, template.pitch(), template.columns());
-            double[] y = fitFrames(rows, template.pitchY(), 0);
+            double[] x = fitFrames(lineProfile(img, true, 0, img.getWidth()), template.pitch(), template.columns());
+            if (x == null) return null;
+            // rows are looked for only inside the columns just found: in a whole-screen capture the rest of the
+            // screen (game world, other windows) would drown out the slot frames
+            int left = (int) Math.max(0, x[0] - 2), right = (int) Math.min(img.getWidth(), x[0] + x[1] * x[2] + 2);
+            double[] y = fitFrames(lineProfile(img, false, left, right), template.pitchY(), 0);
             if (x == null || y == null) return null;
             // the icon box lies between a slot frame's two lines: their distance minus one
             int cell = (int) Math.round((x[4] + y[4]) / 2) - 1;
             return new GridLayout(x[0] + 1, y[0] + 1, x[1], y[1], cell, template.columns(), (int) y[2]);
         }
 
-        /** For each column (or row) of pixels: how many pixels are a thin line brighter than both neighbours. */
-        private static double[] lineProfile(BufferedImage img, boolean columns) {
+        /**
+         * For each column (or row) of pixels: how many pixels are a thin line brighter than both neighbours.
+         * Only image columns x0 .. x1 are counted.
+         */
+        private static double[] lineProfile(BufferedImage img, boolean columns, int x0, int x1) {
             int w = img.getWidth(), h = img.getHeight();
             double[] p = new double[columns ? w : h];
             for (int y = 1; y < h - 1; y++) {
-                for (int x = 1; x < w - 1; x++) {
+                for (int x = Math.max(1, x0); x < Math.min(w - 1, x1); x++) {
                     int c = lum(img.getRGB(x, y));
                     int a = columns ? lum(img.getRGB(x - 1, y)) : lum(img.getRGB(x, y - 1));
                     int b = columns ? lum(img.getRGB(x + 1, y)) : lum(img.getRGB(x, y + 1));
@@ -138,13 +144,16 @@ public final class ItemIconRecognizer {
                 // left (top) edges: lines with the other edge of the frame one frame width further on
                 List<Integer> starts = new ArrayList<>();
                 Map<Integer, Integer> width = new HashMap<>();
+                java.util.Set<Integer> strongPair = new java.util.HashSet<>(); // starts whose far edge is a strong line too
                 for (int a : lines) {
+                    for (int b : lines) if (Math.abs(b - a - span) <= 1 && !width.containsKey(a)) { starts.add(a); width.put(a, b - a); strongPair.add(a); }
                     for (int b : weak) if (Math.abs(b - a - span) <= 1 && !width.containsKey(a)) { starts.add(a); width.put(a, b - a); }
                 }
+                starts.sort(null);
                 // longest run of starts spaced one pitch apart; one missing line at a time is allowed (an icon
                 // can hide part of a frame), but the run must not start or end with a gap
                 for (int i = 0; i < starts.size(); i++) {
-                    int first = starts.get(i), last = first, slots = 1, found = 1;
+                    int first = starts.get(i), last = first, slots = 1, found = 1, strong = strongPair.contains(first) ? 1 : 0;
                     double widths = width.get(first);
                     for (int j = i + 1; j < starts.size(); j++) {
                         int s = starts.get(j);
@@ -157,10 +166,14 @@ public final class ItemIconRecognizer {
                         slots = (int) k + 1;
                         found++;
                         widths += width.get(s);
+                        if (strongPair.contains(s)) strong++;
                     }
                     if (slots < 2 || found < 2 || (count > 0 && slots < count)) continue;
-                    if (best == null || slots > best[2] || (slots == best[2] && found > best[3])) {
-                        best = new double[]{first, (last - first) / (double) (slots - 1), slots, found, widths / found};
+                    // most slots; then most frames with both edges strong (real frames, not a frame's far edge
+                    // paired with background clutter); then most frames found
+                    if (best == null || slots > best[2] || (slots == best[2] && (strong > best[5]
+                            || (strong == best[5] && found > best[3])))) {
+                        best = new double[]{first, (last - first) / (double) (slots - 1), slots, found, widths / found, strong};
                     }
                 }
               }
@@ -242,26 +255,47 @@ public final class ItemIconRecognizer {
     private final List<Entry> entries;
     /** Stack-size readers by the slot size (in-game UI size) their example glyphs were cut at. */
     private final Map<Integer, QuantityReader> quantityReaders = new TreeMap<>();
+    /** Reader for any UI size (quantity-glyphs-any.txt): used for sizes that have no reader of their own. */
+    private QuantityReader anySizeReader;
 
     /** Replaces the stack-size readers loaded from the glyph files (null: don't read stack sizes). */
     public void setQuantityReader(QuantityReader quantities) {
         quantityReaders.clear();
-        if (quantities != null) quantityReaders.put(quantities.box(), quantities);
+        anySizeReader = null;
+        if (quantities != null) addQuantityReader(quantities);
     }
 
-    /** Adds (or replaces) the stack-size reader for the slot size it was made at. */
-    public void addQuantityReader(QuantityReader quantities) { quantityReaders.put(quantities.box(), quantities); }
+    /** Adds (or replaces) the stack-size reader for the slot size it was made at, or the any-size reader. */
+    public void addQuantityReader(QuantityReader quantities) {
+        if (quantities.isAnySize()) anySizeReader = quantities;
+        else quantityReaders.put(quantities.box(), quantities);
+    }
 
     /**
-     * True if digit examples exist for slots of this size (+-1 px). Without them the quantities are read by
-     * scaling the slot to the nearest size that has examples, which is unreliable.
+     * True if digit examples exist for slots of this size (+-1 px), or an any-size reader is loaded. Without
+     * either, the quantities are read by scaling the slot to the nearest size that has examples (unreliable).
      */
     public boolean hasQuantityGlyphsFor(int slotSize) {
+        return anySizeReader != null || quantityReaders.keySet().stream().anyMatch(b -> Math.abs(b - slotSize) <= 1);
+    }
+
+    /** True if this slot size has examples of its own (+-1 px); other sizes use the any-size reader. */
+    public boolean hasOwnQuantityGlyphsFor(int slotSize) {
         return quantityReaders.keySet().stream().anyMatch(b -> Math.abs(b - slotSize) <= 1);
     }
 
-    /** The reader made at the size nearest to slotSize (null if there is none). */
+    /**
+     * The reader for this slot size: one made at this size (+-1 px) if there is one, as it reads its own size
+     * best; otherwise the any-size reader; otherwise the one made at the nearest size (null if there is none).
+     */
     private QuantityReader quantityReaderFor(int slotSize) {
+        QuantityReader own = null; // the closest within 1 px (an exact match first)
+        for (var e : quantityReaders.entrySet()) {
+            int d = Math.abs(e.getKey() - slotSize);
+            if (d <= 1 && (own == null || d < Math.abs(own.box() - slotSize))) own = e.getValue();
+        }
+        if (own != null) return own;
+        if (anySizeReader != null) return anySizeReader;
         QuantityReader best = null;
         for (var e : quantityReaders.entrySet()) {
             if (best == null || Math.abs(e.getKey() - slotSize) < Math.abs(best.box() - slotSize)) best = e.getValue();
@@ -293,11 +327,11 @@ public final class ItemIconRecognizer {
      *                 If it also holds {@value #QUANTITY_GLYPHS}, stack sizes are read too.
      */
     public ItemIconRecognizer(Path dataRoot) throws IOException {
-        // quantity-glyphs.txt (standard UI size) and quantity-glyphs-<slot size>.txt for other in-game UI sizes
+        // quantity-glyphs.txt (standard UI size), quantity-glyphs-<slot size>.txt for other in-game UI sizes, and
+        // quantity-glyphs-any.txt for every size that has no file of its own
         try (var files = Files.list(dataRoot)) {
-            for (Path f : files.filter(p -> p.getFileName().toString().matches("quantity-glyphs(-\\d+)?\\.txt")).toList()) {
-                QuantityReader r = QuantityReader.load(f);
-                quantityReaders.put(r.box(), r);
+            for (Path f : files.filter(p -> p.getFileName().toString().matches("quantity-glyphs(-\\d+|-any)?\\.txt")).toList()) {
+                addQuantityReader(QuantityReader.load(f));
             }
         }
         Path overrides = dataRoot.resolve(NAME_OVERRIDES);
@@ -316,8 +350,8 @@ public final class ItemIconRecognizer {
         try (var walk = Files.walk(dataRoot)) {
             walk.filter(Files::isRegularFile).sorted().forEach(f -> {
                 String low = f.getFileName().toString().toLowerCase();
-                if (low.endsWith(".png") && iconNumber(low) != null) {
-                    pictures.add(f);
+                if (low.endsWith(".png")) {
+                    pictures.add(f); // pictures without an icon number are kept only if a manifest names them (below)
                 } else if (low.endsWith(".json") || low.endsWith(".csv")) {
                     textFiles.add(f);
                 }
@@ -351,15 +385,23 @@ public final class ItemIconRecognizer {
         List<Entry> loaded = pictures.parallelStream()
                 .map(p -> {
                     try {
-                        BufferedImage img = ImageIO.read(p.toFile());
-                        if (img == null) return null;
                         String file = p.getFileName().toString();
-                        int number = iconNumber(file);
+                        int number = pictureId(file);
                         // names given for exactly this picture, else for its icon number
                         Map<String, ItemInfo> known = null;
                         for (String key : iconKeys(file)) {
                             if ((known = names.get(key)) != null) break;
                         }
+                        // A picture without an icon number is loaded only when a manifest names it as a material or
+                        // consumable. The others (about 280: furniture, decorations, trophy heads, event tokens)
+                        // never turned up in storage tests, and their thin, spiky shapes beat the right icon
+                        // (measured: a correct Cactus Thorn became a chandelier).
+                        if (iconNumber(file) == null && (known == null || known.values().stream().noneMatch(
+                                i -> "material".equalsIgnoreCase(i.category()) || "consumables".equalsIgnoreCase(i.category())))) {
+                            return null;
+                        }
+                        BufferedImage img = ImageIO.read(p.toFile());
+                        if (img == null) return null;
                         List<ItemInfo> infos = known == null
                                 ? List.of(new ItemInfo(number, null, -1, null))
                                 : List.copyOf(known.values());
@@ -411,12 +453,28 @@ public final class ItemIconRecognizer {
      * prefixed names are only ever matched exactly.
      */
     private static List<String> iconKeys(String path) {
+        String stem = stemOf(path);
+        if (stem.isEmpty() || !stem.matches("[0-9a-z_.-]+")) return List.of();
+        Integer number = iconNumber(stem);
+        // a picture without an icon number ("00_etc_dropdouble") can still be named by its exact file name
+        if (number == null) return List.of("file:" + stem);
+        return stem.matches("\\d+(_[0-9a-z]+)?") ? List.of("file:" + stem, "#" + number) : List.of("file:" + stem);
+    }
+
+    /** File name without folder and extension, lower case: "png/00_etc_DropDouble.png" -> "00_etc_dropdouble". */
+    private static String stemOf(String path) {
         String n = path.substring(path.replace('\\', '/').lastIndexOf('/') + 1);
         int dot = n.lastIndexOf('.');
-        String stem = (dot > 0 ? n.substring(0, dot) : n).toLowerCase();
-        Integer number = iconNumber(stem);
-        if (number == null) return List.of();
-        return stem.matches("\\d+(_[0-9a-z]+)?") ? List.of("file:" + stem, "#" + number) : List.of("file:" + stem);
+        return (dot > 0 ? n.substring(0, dot) : n).toLowerCase();
+    }
+
+    /**
+     * The icon number of a picture, or for a picture whose name has none ("00_etc_dropdouble.png") a negative
+     * number made from its file name, so every picture still has an id of its own.
+     */
+    private static int pictureId(String path) {
+        Integer number = iconNumber(path);
+        return number != null ? number : -(stemOf(path).hashCode() & 0x7fffffff) - 1;
     }
 
     /**
@@ -817,8 +875,8 @@ public final class ItemIconRecognizer {
         List<String> keys = List.of();
         for (String k : ICON_KEYS) {
             String v = field.apply(k);
-            if (v != null && (icon = iconNumber(v.trim())) != null) {
-                keys = iconKeys(v.trim());
+            if (v != null && !(keys = iconKeys(v.trim())).isEmpty()) {
+                icon = pictureId(v.trim());
                 break;
             }
         }
