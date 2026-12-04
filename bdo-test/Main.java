@@ -75,7 +75,7 @@ public class Main {
                     scanned.put(file, Files.getLastModifiedTime(file).toMillis());
                     try {
                         scan(recognizer, file, image);
-                    } catch (RuntimeException | IOException e) {
+                    } catch (RuntimeException | IOException | OutOfMemoryError e) {
                         System.out.println("Could not scan " + file.getFileName() + ": " + e);
                     }
                     System.out.println();
@@ -103,7 +103,7 @@ public class Main {
                     scanned.put(file, modified);
                     try {
                         scan(recognizer, file, image);
-                    } catch (RuntimeException | IOException e) {
+                    } catch (RuntimeException | IOException | OutOfMemoryError e) { // one bad file must not stop the watching
                         System.out.println("Could not scan " + file.getFileName() + ": " + e);
                     }
                     System.out.println();
@@ -131,6 +131,7 @@ public class Main {
             try {
                 long size = Files.size(file);
                 if (size > 0 && size == lastSize) {
+                    if (tooBig(file)) return null;
                     BufferedImage image = ImageIO.read(file.toFile());
                     if (image != null) return image;
                 }
@@ -138,10 +139,38 @@ public class Main {
             } catch (IOException e) {
                 // still locked by the program saving it, or already gone
                 if (!Files.exists(file)) return null;
+            } catch (OutOfMemoryError e) {
+                System.out.println("Skipped " + file.getFileName() + ": too big to open");
+                return null;
             }
             Thread.sleep(250);
         }
         return null;
+    }
+
+    /** Biggest picture opened: 40 million pixels (an 8K capture is 33 million). */
+    private static final long MAX_PIXELS = 40_000_000L;
+
+    /**
+     * True if the picture is larger than MAX_PIXELS. Reads only the size from the file's header, so a small file
+     * made to unpack into an enormous picture (to run the scanner out of memory) is refused before it is opened.
+     */
+    private static boolean tooBig(Path file) throws IOException {
+        try (var in = ImageIO.createImageInputStream(file.toFile())) {
+            var readers = in == null ? null : ImageIO.getImageReaders(in);
+            if (readers == null || !readers.hasNext()) return false; // not an image: ImageIO.read returns null
+            var reader = readers.next();
+            try {
+                reader.setInput(in);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels <= MAX_PIXELS) return false;
+                System.out.println("Skipped " + file.getFileName() + ": " + reader.getWidth(0) + " x "
+                        + reader.getHeight(0) + " pixels is too big for a screenshot");
+                return true;
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     // ---------------------------------------------------------------- scanning one screenshot

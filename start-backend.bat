@@ -9,6 +9,11 @@ cd /d "%~dp0"
 rem Your free ngrok address (dashboard.ngrok.com > Domains). Also put it in main.js as PC_BACKEND.
 set NGROK_DOMAIN=overlying-levitator-tingle.ngrok-free.dev
 
+rem Uploads from the website go to their own folder (Screenshots\Uploads), apart from your own screenshots.
+rem Both programs below inherit this. Look in there now and then, and delete old uploads when you like.
+set "BDO_UPLOADS=%~dp0Screenshots\Uploads"
+if not exist "%BDO_UPLOADS%" mkdir "%BDO_UPLOADS%"
+
 start "BDO backend" cmd /k "set BDO_API_ONLY=1&& java Server.java"
 start "BDO scanner" cmd /k "cd bdo-test && java Main"
 

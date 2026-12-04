@@ -44,7 +44,9 @@ public class Server {
         s.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(8)); // an upload waiting for its scan does not hold up the others
         s.createContext("/", API_ONLY ? Server::backendOnly : Server::site);
         s.createContext("/api/upload", api(Server::upload));
-        s.createContext("/api/files", api(Server::files));
+        // the list of every uploaded file and the latest scan of anyone: only on this computer, not through the tunnel
+        // (there each visitor gets the results of their own upload back from /api/upload)
+        if (!API_ONLY) s.createContext("/api/files", api(Server::files));
 
 
 
@@ -56,7 +58,7 @@ public class Server {
 
         // Until there is a database: the item totals of the most recent scan, as the scanner saved them in
         // <uploads>/results/<name>-totals.csv
-        s.createContext("/api/summary", api(Server::latestTotals));
+        if (!API_ONLY) s.createContext("/api/summary", api(Server::latestTotals));
         s.createContext("/api/graph", api(x -> json(x, 200, "[]")));
         s.start();
         System.out.println(API_ONLY
@@ -96,25 +98,52 @@ public class Server {
             json(x, 400, "{\"status\":\"error\"}");
             return;
         }
+        // too many uploads from this visitor (or from everyone) in the last minute: refuse before reading the file
+        String tooMany = tooManyUploads(visitor(x));
+        if (tooMany != null) { refuse(x, 429, tooMany); return; }
+        String length = x.getRequestHeaders().getFirst("Content-Length");
+        if (length != null && length.matches("\\d{1,18}") && Long.parseLong(length) > MAX_UPLOAD) {
+            refuse(x, 413, "That file is too big (25 MB at most).");
+            return;
+        }
         String boundary = "--" + type.substring(type.indexOf("boundary=") + 9).replace("\"", "");
         byte[] raw = x.getRequestBody().readNBytes((int) MAX_UPLOAD + 1);
-        if (raw.length > MAX_UPLOAD) { json(x, 413, "{\"status\":\"error\",\"message\":\"File too big.\"}"); return; }
+        if (raw.length > MAX_UPLOAD) { refuse(x, 413, "That file is too big (25 MB at most)."); return; }
         String body = new String(raw, StandardCharsets.ISO_8859_1);
         int f = body.indexOf("filename=\"");
-        if (f < 0) { json(x, 400, "{\"status\":\"error\"}"); return; }
-        String name = body.substring(f + 10, body.indexOf('"', f + 10));
+        int q = f < 0 ? -1 : body.indexOf('"', f + 10);
+        if (q < 0) { json(x, 400, "{\"status\":\"error\"}"); return; }
+        String name = body.substring(f + 10, q);
         name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1)
                    .replaceAll("[^A-Za-z0-9._-]", "_");
         int start = body.indexOf("\r\n\r\n", f) + 4;
         int end = body.indexOf("\r\n" + boundary, start);
         String lower = name.toLowerCase();
-        if (name.isEmpty() || end < start || !(lower.endsWith(".pdf") || lower.endsWith(".png")
-                || lower.endsWith(".jpg") || lower.endsWith(".jpeg"))) {
-            json(x, 400, "{\"status\":\"error\"}");
+        boolean png = lower.endsWith(".png");
+        // through the tunnel only screenshots are taken: they are all the scanner reads
+        if (name.isEmpty() || end < start || !(png || !API_ONLY && (lower.endsWith(".pdf")
+                || lower.endsWith(".jpg") || lower.endsWith(".jpeg")))) {
+            refuse(x, 400, API_ONLY ? "Please upload a .png screenshot." : "Please upload a PNG, JPG, or PDF file.");
             return;
         }
+        byte[] data = body.substring(start, end).getBytes(StandardCharsets.ISO_8859_1);
+        if (png) {
+            String problem = pngProblem(data);
+            if (problem != null) { refuse(x, 400, problem); return; }
+        }
+        if (folderSize(UPLOADS) + data.length > MAX_FOLDER) {
+            System.out.println("Refused an upload: " + UPLOADS + " is full (" + (MAX_FOLDER >> 20) + " MB). Move or delete old uploads.");
+            refuse(x, 507, "The scanner's storage is full right now. Please try again later.");
+            return;
+        }
+        // a new name every time, so an upload never replaces another file: <name>-<date-time>-<random>.<ext>
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : "upload";
+        name = stem.substring(0, Math.min(stem.length(), 40)) + "-"
+                + DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneId.systemDefault()).format(java.time.Instant.now())
+                + "-" + Integer.toHexString(0x10000 + RANDOM.nextInt(0xf0000)) + lower.substring(dot);
         long savedAt = System.currentTimeMillis();
-        Files.write(UPLOADS.resolve(name), body.substring(start, end).getBytes(StandardCharsets.ISO_8859_1));
+        Files.write(UPLOADS.resolve(name), data);
         System.out.println("Saved: " + UPLOADS.resolve(name));
 
 
@@ -151,6 +180,73 @@ public class Server {
     static final long SCAN_WAIT_MS = 90_000;
     /** Biggest upload accepted (a 4K screenshot is about 10 MB). */
     static final long MAX_UPLOAD = 25L << 20;
+    /** Biggest picture accepted: 40 million pixels (an 8K capture is 33 million). */
+    static final long MAX_PIXELS = 40_000_000L;
+    /** The upload folder (with the scanner's results) may hold this much; after that uploads are refused. */
+    static final long MAX_FOLDER = 2048L << 20;
+    /** Uploads per minute: from one visitor, and from everyone together. */
+    static final int PER_VISITOR = 6, PER_MINUTE = 30;
+    static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    /** Sends {"status":"error","message":...}; main.js shows the message to the visitor. */
+    static void refuse(HttpExchange x, int code, String message) throws IOException {
+        json(x, code, "{\"status\":\"error\",\"message\":\"" + jsonText(message) + "\"}");
+    }
+
+    /**
+     * Who is uploading. Through ngrok every request comes from ngrok itself, and ngrok adds the visitor's own
+     * address as the LAST entry of X-Forwarded-For (anything before it the visitor could have written themselves).
+     */
+    static String visitor(HttpExchange x) {
+        String forwarded = x.getRequestHeaders().getFirst("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.substring(forwarded.lastIndexOf(',') + 1).trim();
+        }
+        return x.getRemoteAddress().getAddress().getHostAddress();
+    }
+
+    static final java.util.Map<String, java.util.ArrayDeque<Long>> RECENT = new java.util.HashMap<>();
+
+    /** Counts this upload; returns the reason to refuse it if the visitor or everyone together is over the limit. */
+    static synchronized String tooManyUploads(String who) {
+        long now = System.currentTimeMillis();
+        RECENT.values().forEach(times -> { while (!times.isEmpty() && times.peekFirst() < now - 60_000) times.pollFirst(); });
+        RECENT.values().removeIf(java.util.ArrayDeque::isEmpty);
+        int everyone = RECENT.values().stream().mapToInt(java.util.ArrayDeque::size).sum();
+        java.util.ArrayDeque<Long> mine = RECENT.computeIfAbsent(who, k -> new java.util.ArrayDeque<>());
+        if (mine.size() >= PER_VISITOR) return "Too many uploads. Please wait a minute and try again.";
+        if (everyone >= PER_MINUTE) return "The scanner is busy. Please try again in a minute.";
+        mine.addLast(now);
+        return null;
+    }
+
+    /**
+     * Why these bytes are not a usable PNG, or null if they are. Reads the size from the PNG header without
+     * opening the picture, so a small file made to unpack into an enormous picture is refused before the
+     * scanner tries to open it.
+     */
+    static String pngProblem(byte[] d) {
+        byte[] signature = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+        if (d.length < 24 || !java.util.Arrays.equals(java.util.Arrays.copyOf(d, 8), signature)
+                || d[12] != 'I' || d[13] != 'H' || d[14] != 'D' || d[15] != 'R') {
+            return "That file is not a PNG picture.";
+        }
+        long width = java.nio.ByteBuffer.wrap(d, 16, 4).getInt() & 0xffffffffL;
+        long height = java.nio.ByteBuffer.wrap(d, 20, 4).getInt() & 0xffffffffL;
+        if (width == 0 || height == 0 || width * height > MAX_PIXELS) {
+            return "That picture is too big (" + width + " x " + height + " pixels) to be a screenshot.";
+        }
+        return null;
+    }
+
+    /** Total size of the files in a folder and its subfolders (the scanner's results). */
+    static long folderSize(Path folder) throws IOException {
+        try (Stream<Path> files = Files.walk(folder)) {
+            return files.filter(Files::isRegularFile).mapToLong(p -> {
+                try { return Files.size(p); } catch (IOException e) { return 0; }
+            }).sum();
+        }
+    }
 
 
 

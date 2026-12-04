@@ -13,8 +13,9 @@ tools/
 *.class
 bin/
 
-# Scan results written by the scanner
+# Scan results written by the scanner, and screenshots uploaded by website visitors (start-backend.bat)
 Screenshots/results/
+Screenshots/Uploads/
 
 # Editor and Windows files
 .vscode/

@@ -49,17 +49,40 @@ function chooseFile(file) {
     label.textContent = "Uploading and scanning " + file.name + "... (this can take a minute)";
     const result = $("scan-result");
     if (result) result.textContent = "";
-    // the answer comes back once the scanner is done: {status:"ok", rows:[...]} or {status:"saved", message}
+    // the answer comes back once the scanner is done: {status:"ok", rows:[...]}, {status:"saved", message},
+    // or, when the upload is refused (too big, too many, not a PNG...), {status:"error", message}
     return fetch(API + "/upload", { method: "POST", body: form, headers: HEADERS })
-        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(r => r.json().catch(() => ({})).then(answer => r.ok ? answer : Promise.reject(answer)))
         .then(answer => {
             label.textContent = answer.status === "ok" ? "Scanned: " + file.name : answer.message || "Uploaded: " + file.name;
             if (result && answer.rows) makeTable(result, answer.rows);
-            return load("/files", "uploads-container");
+            if (answer.rows) remember(answer.rows);
+            if (!REMOTE) return load("/files", "uploads-container");
         })
-        .catch(() => { label.className = "error"; label.textContent = "Upload failed. Is the scanner running? Please try again."; });
+        .catch(answer => {
+            label.className = "error";
+            label.textContent = answer && answer.message || "Upload failed. Is the scanner running? Please try again.";
+        });
+}
+
+// Through the PC's public address the scanner only answers uploads (it does not show anyone's scans to everyone),
+// so this browser keeps the results of its own last upload for the Summary page.
+const REMOTE = PC_BACKEND && ONLINE_SERVER === PC_BACKEND;
+
+function remember(rows) {
+    try { localStorage.setItem("lastScan", JSON.stringify(rows)); } catch (e) { /* private window: not kept */ }
+}
+
+function showLastScan(id) {
+    const box = $(id);
+    if (!box) return;
+    let rows = [];
+    try { rows = JSON.parse(localStorage.getItem("lastScan") || "[]"); } catch (e) { /* nothing kept */ }
+    makeTable(box, rows);
 }
 
 if ($("file-input")) $("file-input").onchange = e => { chooseFile(e.target.files[0]); e.target.value = ""; };
 [["graph-btn", "graph.html"], ["summary-btn", "summary.html"]].forEach(([id, page]) => { if ($(id)) $(id).onclick = () => location.href = page; });
-load("/files", "uploads-container"); load("/graph", "graph-container"); load("/summary", "summary-container");
+load("/graph", "graph-container");
+if (REMOTE) showLastScan("summary-container");
+else { load("/files", "uploads-container"); load("/summary", "summary-container"); }
