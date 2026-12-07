@@ -1,0 +1,1711 @@
+{
+"Recipe_Products": [
+	{
+		"item_ID" : 820801,
+		"item_name" : "White Kimchi"
+	},
+	{
+		"item_ID" : 820802,
+		"item_name" : "Fresh White Kimchi"
+	},
+	{
+		"item_ID" : 9378,
+		"item_name" : "Citron Candy"
+	},
+	{
+		"item_ID" : 9379,
+		"item_name" : "Sour Citron Candy"
+	},
+	{
+		"item_ID" : 820843,
+		"item_name" : "Roasted Silver Apricot"
+	},
+	{
+		"item_ID" : 820844,
+		"item_name" : "Savory Roasted Silver Apricot"
+	},
+	{
+		"item_ID" : 771,
+		"item_name" : "Perfume of Deep Sea"
+	},
+	{
+		"item_ID" : 9416,
+		"item_name" : "Meat Pasta"
+	},
+	{
+		"item_ID" : 9444,
+		"item_name" : "Spaghetti alla Bolognese"
+	},
+	{
+		"item_ID" : 9414,
+		"item_name" : "Meat Stew"
+	},
+	{
+		"item_ID" : 9442,
+		"item_name" : "Thick Meat Stew"
+	},
+	{
+		"item_ID" : 820856,
+		"item_name" : "Moodle Gukbap"
+	},
+	{
+		"item_ID" : 820815,
+		"item_name" : "Cooked Rice"
+	},
+	{
+		"item_ID" : 820816,
+		"item_name" : "Steaming Cooked Rice"
+	},
+	{
+		"item_ID" : 820857,
+		"item_name" : "Dalbeol Gukbap"
+	},
+	{
+		"item_ID" : 9207,
+		"item_name" : "Sute Tea"
+	},
+	{
+		"item_ID" : 9296,
+		"item_name" : "Healthy Sute Tea"
+	},
+	{
+		"item_ID" : 9359,
+		"item_name" : "Balacs Lunchbox"
+	},
+	{
+		"item_ID" : 820823,
+		"item_name" : "Buckwheat Jelly"
+	},
+	{
+		"item_ID" : 820824,
+		"item_name" : "Chewy Buckwheat Jelly"
+	},
+	{
+		"item_ID" : 820833,
+		"item_name" : "Sungnyung"
+	},
+	{
+		"item_ID" : 820834,
+		"item_name" : "Savory Sungnyung"
+	},
+	{
+		"item_ID" : 45201,
+		"item_name" : "Imperfect Alchemy Stone of Destruction"
+	},
+	{
+		"item_ID" : 45233,
+		"item_name" : "Imperfect Alchemy Stone of Protection"
+	},
+	{
+		"item_ID" : 45265,
+		"item_name" : "Imperfect Alchemy Stone of Life"
+	},
+	{
+		"item_ID" : 9734,
+		"item_name" : "Broken Alchemy Stone Shard"
+	},
+	{
+		"item_ID" : 5302,
+		"item_name" : "Pure Powder Reagent"
+	},
+	{
+		"item_ID" : 9204,
+		"item_name" : "Aloe Yogurt"
+	},
+	{
+		"item_ID" : 9293,
+		"item_name" : "Thick Aloe Yogurt"
+	},
+	{
+		"item_ID" : 9262,
+		"item_name" : "Makgeolli"
+	},
+	{
+		"item_ID" : 9279,
+		"item_name" : "Full-bodied Makgeolli"
+	},
+	{
+		"item_ID" : 820839,
+		"item_name" : "Jujube Tea"
+	},
+	{
+		"item_ID" : 820840,
+		"item_name" : "Fragrant Jujube Tea"
+	},
+	{
+		"item_ID" : 773,
+		"item_name" : "Weenie Elixir"
+	},
+	{
+		"item_ID" : 774,
+		"item_name" : "Surging Weenie Elixir"
+	},
+	{
+		"item_ID" : 664,
+		"item_name" : "Elixir of Amity"
+	},
+	{
+		"item_ID" : 665,
+		"item_name" : "Improved Elixir of Amity"
+	},
+	{
+		"item_ID" : 700,
+		"item_name" : "Elixir of Concentration"
+	},
+	{
+		"item_ID" : 701,
+		"item_name" : "Elixir of Advanced Concentration"
+	},
+	{
+		"item_ID" : 9323,
+		"item_name" : "Delotia Tart"
+	},
+	{
+		"item_ID" : 9324,
+		"item_name" : "High-quality Delotia Tart"
+	},
+	{
+		"item_ID" : 692,
+		"item_name" : "Elixir of Spells"
+	},
+	{
+		"item_ID" : 693,
+		"item_name" : "Elixir of Agile Spells"
+	},
+	{
+		"item_ID" : 781,
+		"item_name" : "Perfume of Spirits"
+	},
+	{
+		"item_ID" : 718,
+		"item_name" : "Elixir of Carnage"
+	},
+	{
+		"item_ID" : 719,
+		"item_name" : "Elixir of Brutal Carnage"
+	},
+	{
+		"item_ID" : 761,
+		"item_name" : "Marking Reagent"
+	},
+	{
+		"item_ID" : 820849,
+		"item_name" : "Red Bean Sirutteok"
+	},
+	{
+		"item_ID" : 820850,
+		"item_name" : "Soft Red Bean Sirutteok"
+	},
+	{
+		"item_ID" : 9003,
+		"item_name" : "White Sauce"
+	},
+	{
+		"item_ID" : 9607,
+		"item_name" : "Mediah Meal"
+	},
+	{
+		"item_ID" : 9608,
+		"item_name" : "Special Mediah Meal"
+	},
+	{
+		"item_ID" : 9266,
+		"item_name" : "Honeycomb Cookie"
+	},
+	{
+		"item_ID" : 9289,
+		"item_name" : "Crispy Honeycomb Cookie"
+	},
+	{
+		"item_ID" : 9601,
+		"item_name" : "Balenos Meal"
+	},
+	{
+		"item_ID" : 9602,
+		"item_name" : "Special Balenos Meal"
+	},
+	{
+		"item_ID" : 5140,
+		"item_name" : "Miloberry's Apu Apu Waterstarwort"
+	},
+	{
+		"item_ID" : 820821,
+		"item_name" : "Mungbean Jeon"
+	},
+	{
+		"item_ID" : 820822,
+		"item_name" : "Crispy Mungbean Jeon"
+	},
+	{
+		"item_ID" : 9360,
+		"item_name" : "Special Eilton Specialty Meal"
+	},
+	{
+		"item_ID" : 766031,
+		"item_name" : "Purified Lightstone of Flora"
+	},
+	{
+		"item_ID" : 9488,
+		"item_name" : "Roast Marmot"
+	},
+	{
+		"item_ID" : 9489,
+		"item_name" : "Golden Roast Marmot"
+	},
+	{
+		"item_ID" : 6394,
+		"item_name" : "Chowder"
+	},
+	{
+		"item_ID" : 684,
+		"item_name" : "Elixir of Wings"
+	},
+	{
+		"item_ID" : 685,
+		"item_name" : "Soaring Wings Elixir"
+	},
+	{
+		"item_ID" : 9376,
+		"item_name" : "Fruit Sherbet"
+	},
+	{
+		"item_ID" : 9219,
+		"item_name" : "Date Palm Wine"
+	},
+	{
+		"item_ID" : 9304,
+		"item_name" : "Mild Date Palm Wine"
+	},
+	{
+		"item_ID" : 9459,
+		"item_name" : "Hunter's Salad"
+	},
+	{
+		"item_ID" : 9460,
+		"item_name" : "Fresh Hunter's Salad"
+	},
+	{
+		"item_ID" : 9638,
+		"item_name" : "O'dyllita Meal"
+	},
+	{
+		"item_ID" : 9639,
+		"item_name" : "Special O'dyllita Meal"
+	},
+	{
+		"item_ID" : 9421,
+		"item_name" : "Seafood Grilled with Butter"
+	},
+	{
+		"item_ID" : 9433,
+		"item_name" : "Savory Seafood Grilled with Butter"
+	},
+	{
+		"item_ID" : 54032,
+		"item_name" : "Special Honey Jar"
+	},
+	{
+		"item_ID" : 9492,
+		"item_name" : "Grilled Bird Meat"
+	},
+	{
+		"item_ID" : 9493,
+		"item_name" : "Steaming Hot Grilled Bird Meat"
+	},
+	{
+		"item_ID" : 9402,
+		"item_name" : "Boiled Bird Eggs"
+	},
+	{
+		"item_ID" : 9436,
+		"item_name" : "Appealing Boiled Bird Egg"
+	},
+	{
+		"item_ID" : 820831,
+		"item_name" : "Nurungji"
+	},
+	{
+		"item_ID" : 820832,
+		"item_name" : "Crispy Nurungji"
+	},
+	{
+		"item_ID" : 9637,
+		"item_name" : "Special Drieghanese Meal"
+	},
+	{
+		"item_ID" : 726,
+		"item_name" : "Fisher's Elixir"
+	},
+	{
+		"item_ID" : 727,
+		"item_name" : "Skilled Fisher's Elixir"
+	},
+	{
+		"item_ID" : 704,
+		"item_name" : "Elixir of Fury"
+	},
+	{
+		"item_ID" : 705,
+		"item_name" : "Elixir of Endless Fury"
+	},
+	{
+		"item_ID" : 9256,
+		"item_name" : "Fried Vegetables"
+	},
+	{
+		"item_ID" : 9271,
+		"item_name" : "Crispy Fried Vegetables"
+	},
+	{
+		"item_ID" : 706,
+		"item_name" : "Elixir of Resistance"
+	},
+	{
+		"item_ID" : 707,
+		"item_name" : "Elixir of Sharp Resistance"
+	},
+	{
+		"item_ID" : 690,
+		"item_name" : "Elixir of Swiftness"
+	},
+	{
+		"item_ID" : 691,
+		"item_name" : "Elixir of Intrepid Swiftness"
+	},
+	{
+		"item_ID" : 9218,
+		"item_name" : "Teff Sandwich"
+	},
+	{
+		"item_ID" : 9303,
+		"item_name" : "Spicy Teff Sandwich"
+	},
+	{
+		"item_ID" : 9609,
+		"item_name" : "Valencia Meal"
+	},
+	{
+		"item_ID" : 9610,
+		"item_name" : "Special Valencia Meal"
+	},
+	{
+		"item_ID" : 9325,
+		"item_name" : "Delotia Pudding"
+	},
+	{
+		"item_ID" : 9326,
+		"item_name" : "Blood Red Delotia Pudding"
+	},
+	{
+		"item_ID" : 9339,
+		"item_name" : "Chanterelle Stew"
+	},
+	{
+		"item_ID" : 9340,
+		"item_name" : "Spicy Chanterelle Stew"
+	},
+	{
+		"item_ID" : 1411,
+		"item_name" : "Perfume of Envy"
+	},
+	{
+		"item_ID" : 5198,
+		"item_name" : "Dragon's Tears"
+	},
+	{
+		"item_ID" : 6602,
+		"item_name" : "Oil of Storms"
+	},
+	{
+		"item_ID" : 9779,
+		"item_name" : "Oil of Enchantment"
+	},
+	{
+		"item_ID" : 9422,
+		"item_name" : "Dark Pudding"
+	},
+	{
+		"item_ID" : 9448,
+		"item_name" : "Bloody Dark Pudding"
+	},
+	{
+		"item_ID" : 9456,
+		"item_name" : "Whale Meat Salad"
+	},
+	{
+		"item_ID" : 9458,
+		"item_name" : "Fresh Whale Meat Salad"
+	},
+	{
+		"item_ID" : 1152,
+		"item_name" : "Elixir of Skill"
+	},
+	{
+		"item_ID" : 1154,
+		"item_name" : "Elixir of Infinite Skill"
+	},
+	{
+		"item_ID" : 9255,
+		"item_name" : "Grain Soup"
+	},
+	{
+		"item_ID" : 9275,
+		"item_name" : "Special Grain Soup"
+	},
+	{
+		"item_ID" : 5603,
+		"item_name" : "Herbal Poison"
+	},
+	{
+		"item_ID" : 54017,
+		"item_name" : "Good Feed"
+	},
+	{
+		"item_ID" : 6353,
+		"item_name" : "Clown's Blood"
+	},
+	{
+		"item_ID" : 5301,
+		"item_name" : "Clear Liquid Reagent"
+	},
+	{
+		"item_ID" : 6351,
+		"item_name" : "Legendary Beast's Blood"
+	},
+	{
+		"item_ID" : 9349,
+		"item_name" : "Chanterelle Risotto"
+	},
+	{
+		"item_ID" : 9350,
+		"item_name" : "Aromatic Chanterelle Risotto"
+	},
+	{
+		"item_ID" : 682,
+		"item_name" : "Elixir of Energy"
+	},
+	{
+		"item_ID" : 683,
+		"item_name" : "Surging Energy Elixir"
+	},
+	{
+		"item_ID" : 698,
+		"item_name" : "Elixir of Detection"
+	},
+	{
+		"item_ID" : 699,
+		"item_name" : "Elixir of Sharp Detection"
+	},
+	{
+		"item_ID" : 9202,
+		"item_name" : "Pickled Vegetables"
+	},
+	{
+		"item_ID" : 9281,
+		"item_name" : "Sweet and Sour Pickled Vegetable"
+	},
+	{
+		"item_ID" : 9006,
+		"item_name" : "Dressing"
+	},
+	{
+		"item_ID" : 5206,
+		"item_name" : "Essence of Nature"
+	},
+	{
+		"item_ID" : 9267,
+		"item_name" : "Ham Sandwich"
+	},
+	{
+		"item_ID" : 9290,
+		"item_name" : "High-quality Ham Sandwich"
+	},
+	{
+		"item_ID" : 6601,
+		"item_name" : "Oil of Regeneration"
+	},
+	{
+		"item_ID" : 1157,
+		"item_name" : "Elixir of Armor"
+	},
+	{
+		"item_ID" : 1160,
+		"item_name" : "Elixir of Corrupted Armor"
+	},
+	{
+		"item_ID" : 748,
+		"item_name" : "Perfume of Khalk"
+	},
+	{
+		"item_ID" : 9605,
+		"item_name" : "Calpheon Meal"
+	},
+	{
+		"item_ID" : 9606,
+		"item_name" : "Special Calpheon Meal"
+	},
+	{
+		"item_ID" : 9263,
+		"item_name" : "Milk Tea"
+	},
+	{
+		"item_ID" : 9277,
+		"item_name" : "Smooth Milk Tea"
+	},
+	{
+		"item_ID" : 9369,
+		"item_name" : "Eilton Sandwich"
+	},
+	{
+		"item_ID" : 9370,
+		"item_name" : "High-quality Eilton Sandwich"
+	},
+	{
+		"item_ID" : 694,
+		"item_name" : "Elixir of Seal"
+	},
+	{
+		"item_ID" : 695,
+		"item_name" : "Agile Seal Elixir"
+	},
+	{
+		"item_ID" : 9331,
+		"item_name" : "Stir-Fried Bird"
+	},
+	{
+		"item_ID" : 9332,
+		"item_name" : "Savory Stir-Fried Bird"
+	},
+	{
+		"item_ID" : 777,
+		"item_name" : "Looney Elixir"
+	},
+	{
+		"item_ID" : 778,
+		"item_name" : "Reliable Looney Elixir"
+	},
+	{
+		"item_ID" : 720,
+		"item_name" : "Elixir of Sky"
+	},
+	{
+		"item_ID" : 721,
+		"item_name" : "Merciless Sky Elixir"
+	},
+	{
+		"item_ID" : 696,
+		"item_name" : "Elixir of Assassination"
+	},
+	{
+		"item_ID" : 697,
+		"item_name" : "Elixir of Lethal Assassin"
+	},
+	{
+		"item_ID" : 9411,
+		"item_name" : "Steamed Seafood"
+	},
+	{
+		"item_ID" : 9440,
+		"item_name" : "Plentiful Steamed Seafood"
+	},
+	{
+		"item_ID" : 9415,
+		"item_name" : "Meat Sandwich"
+	},
+	{
+		"item_ID" : 9443,
+		"item_name" : "High-quality Meat Sandwich"
+	},
+	{
+		"item_ID" : 9257,
+		"item_name" : "Fruit Juice"
+	},
+	{
+		"item_ID" : 9278,
+		"item_name" : "Thick Fruit Juice"
+	},
+	{
+		"item_ID" : 9404,
+		"item_name" : "Meat Croquette"
+	},
+	{
+		"item_ID" : 9438,
+		"item_name" : "Crispy Meat Croquette"
+	},
+	{
+		"item_ID" : 9364,
+		"item_name" : "Single-brewed Mesima Tea"
+	},
+	{
+		"item_ID" : 9496,
+		"item_name" : "Savory Steak"
+	},
+	{
+		"item_ID" : 65741,
+		"item_name" : "Essence of Tunta"
+	},
+	{
+		"item_ID" : 9341,
+		"item_name" : "Chanterelle and Potato Stew"
+	},
+	{
+		"item_ID" : 9342,
+		"item_name" : "Nutritious Chanterelle and Potato Stew"
+	},
+	{
+		"item_ID" : 9270,
+		"item_name" : "Tea With Fine Scent"
+	},
+	{
+		"item_ID" : 9292,
+		"item_name" : "Tea with Strong Scent"
+	},
+	{
+		"item_ID" : 9479,
+		"item_name" : "Hard-Boiled Shellfish"
+	},
+	{
+		"item_ID" : 9480,
+		"item_name" : "Big Hard-Boiled Shellfish"
+	},
+	{
+		"item_ID" : 9471,
+		"item_name" : "Prawn Salad"
+	},
+	{
+		"item_ID" : 9472,
+		"item_name" : "Sweet and Sour Prawn Salad"
+	},
+	{
+		"item_ID" : 714,
+		"item_name" : "EXP Elixir"
+	},
+	{
+		"item_ID" : 715,
+		"item_name" : "Splendid EXP Elixir"
+	},
+	{
+		"item_ID" : 9241,
+		"item_name" : "Stir-Fried Vegetables"
+	},
+	{
+		"item_ID" : 9284,
+		"item_name" : "Crispy Stir-Fried Vegetables"
+	},
+	{
+		"item_ID" : 753,
+		"item_name" : "Elixir of Training"
+	},
+	{
+		"item_ID" : 754,
+		"item_name" : "Elixir of Expert Training"
+	},
+	{
+		"item_ID" : 686,
+		"item_name" : "Elixir of Death"
+	},
+	{
+		"item_ID" : 687,
+		"item_name" : "Brutal Death Elixir"
+	},
+	{
+		"item_ID" : 9206,
+		"item_name" : "Honey Wine"
+	},
+	{
+		"item_ID" : 9295,
+		"item_name" : "Tangy Honey Wine"
+	},
+	{
+		"item_ID" : 1155,
+		"item_name" : "Elixir of Mastery"
+	},
+	{
+		"item_ID" : 1158,
+		"item_name" : "Elixir of Improved Mastery"
+	},
+	{
+		"item_ID" : 766011,
+		"item_name" : "Purified Lightstone of Earth"
+	},
+	{
+		"item_ID" : 708,
+		"item_name" : "Elixir of Life"
+	},
+	{
+		"item_ID" : 709,
+		"item_name" : "Elixir of Strong Life"
+	},
+	{
+		"item_ID" : 820811,
+		"item_name" : "Bean Sprout Salad"
+	},
+	{
+		"item_ID" : 820812,
+		"item_name" : "Crunchy Bean Sprout Salad"
+	},
+	{
+		"item_ID" : 9412,
+		"item_name" : "Pickled Fish"
+	},
+	{
+		"item_ID" : 9454,
+		"item_name" : "Sour Pickled Fish"
+	},
+	{
+		"item_ID" : 9408,
+		"item_name" : "Borscht"
+	},
+	{
+		"item_ID" : 9452,
+		"item_name" : "Fragrant Borscht"
+	},
+	{
+		"item_ID" : 730,
+		"item_name" : "Elixir of Hemostasis"
+	},
+	{
+		"item_ID" : 9417,
+		"item_name" : "Smoked Fish Steak"
+	},
+	{
+		"item_ID" : 9445,
+		"item_name" : "Golden Smoked Fish Steak"
+	},
+	{
+		"item_ID" : 9603,
+		"item_name" : "Serendia Meal"
+	},
+	{
+		"item_ID" : 9604,
+		"item_name" : "Special Serendia Meal"
+	},
+	{
+		"item_ID" : 766021,
+		"item_name" : "Purified Lightstone of Wind"
+	},
+	{
+		"item_ID" : 9337,
+		"item_name" : "Frank Sandwich"
+	},
+	{
+		"item_ID" : 9338,
+		"item_name" : "High-quality Frank Sandwich"
+	},
+	{
+		"item_ID" : 6605,
+		"item_name" : "Oil of Tranquility"
+	},
+	{
+		"item_ID" : 820858,
+		"item_name" : "Byeot County Gukbap"
+	},
+	{
+		"item_ID" : 9307,
+		"item_name" : "Coconut Cocktail"
+	},
+	{
+		"item_ID" : 9310,
+		"item_name" : "Chilled Coconut Cocktail"
+	},
+	{
+		"item_ID" : 9208,
+		"item_name" : "Fish Fillet Chips"
+	},
+	{
+		"item_ID" : 9297,
+		"item_name" : "Mouth-watering Fish Fillet Chips"
+	},
+	{
+		"item_ID" : 4481,
+		"item_name" : "Gem Polisher"
+	},
+	{
+		"item_ID" : 9216,
+		"item_name" : "Fig Pie"
+	},
+	{
+		"item_ID" : 9301,
+		"item_name" : "Sweet Fig Pie"
+	},
+	{
+		"item_ID" : 9259,
+		"item_name" : "Fruit Pudding"
+	},
+	{
+		"item_ID" : 9274,
+		"item_name" : "Special Fruit Pudding"
+	},
+	{
+		"item_ID" : 1178,
+		"item_name" : "Corrupt Oil of Immortality"
+	},
+	{
+		"item_ID" : 9483,
+		"item_name" : "Rainbow Button Mushroom Cheese Melt"
+	},
+	{
+		"item_ID" : 9484,
+		"item_name" : "Mild Rainbow Button Mushroom Cheese Melt"
+	},
+	{
+		"item_ID" : 9418,
+		"item_name" : "Fish Soup"
+	},
+	{
+		"item_ID" : 9428,
+		"item_name" : "Special Fish Soup"
+	},
+	{
+		"item_ID" : 6606,
+		"item_name" : "Oil of the Abyss"
+	},
+	{
+		"item_ID" : 820829,
+		"item_name" : "Skewer"
+	},
+	{
+		"item_ID" : 820830,
+		"item_name" : "Soft Skewer"
+	},
+	{
+		"item_ID" : 702,
+		"item_name" : "Elixir of Will"
+	},
+	{
+		"item_ID" : 703,
+		"item_name" : "Elixir of Remarkable Will"
+	},
+	{
+		"item_ID" : 9461,
+		"item_name" : "Grilled Scorpion"
+	},
+	{
+		"item_ID" : 9462,
+		"item_name" : "Crispy Grilled Scorpion"
+	},
+	{
+		"item_ID" : 9632,
+		"item_name" : "Special Arehaza Meal"
+	},
+	{
+		"item_ID" : 4684,
+		"item_name" : "Plywood Hardener"
+	},
+	{
+		"item_ID" : 5121,
+		"item_name" : "Charred Stone"
+	},
+	{
+		"item_ID" : 5122,
+		"item_name" : "Inextinguishable Stone"
+	},
+	{
+		"item_ID" : 9213,
+		"item_name" : "Beer"
+	},
+	{
+		"item_ID" : 9283,
+		"item_name" : "Cold Draft Beer"
+	},
+	{
+		"item_ID" : 674,
+		"item_name" : "Golden Hand Elixir"
+	},
+	{
+		"item_ID" : 675,
+		"item_name" : "Glorious Golden Hand Elixir"
+	},
+	{
+		"item_ID" : 9321,
+		"item_name" : "Carrot Confit"
+	},
+	{
+		"item_ID" : 9413,
+		"item_name" : "Seafood Pasta"
+	},
+	{
+		"item_ID" : 9441,
+		"item_name" : "High-quality Seafood Pasta"
+	},
+	{
+		"item_ID" : 9403,
+		"item_name" : "Fried Bird"
+	},
+	{
+		"item_ID" : 9437,
+		"item_name" : "Divine Fried Bird"
+	},
+	{
+		"item_ID" : 9365,
+		"item_name" : "Twice-brewed Mesima Tea"
+	},
+	{
+		"item_ID" : 9057,
+		"item_name" : "Essence of Liquor"
+	},
+	{
+		"item_ID" : 735,
+		"item_name" : "Perfume of Swiftness"
+	},
+	{
+		"item_ID" : 9366,
+		"item_name" : "Well-brewed Mesima Tea"
+	},
+	{
+		"item_ID" : 782,
+		"item_name" : "Helix Elixir"
+	},
+	{
+		"item_ID" : 783,
+		"item_name" : "Splendid Helix Elixir"
+	},
+	{
+		"item_ID" : 5604,
+		"item_name" : "Herbal Gunpowder"
+	},
+	{
+		"item_ID" : 9211,
+		"item_name" : "Special Carrot Juice"
+	},
+	{
+		"item_ID" : 9425,
+		"item_name" : "Lean Meat Salad"
+	},
+	{
+		"item_ID" : 9435,
+		"item_name" : "Top Grade Lean Meat Salad"
+	},
+	{
+		"item_ID" : 9210,
+		"item_name" : "High-quality Carrot Juice"
+	},
+	{
+		"item_ID" : 9220,
+		"item_name" : "Couscous"
+	},
+	{
+		"item_ID" : 9305,
+		"item_name" : "Classic Couscous"
+	},
+	{
+		"item_ID" : 9260,
+		"item_name" : "Soft Bread"
+	},
+	{
+		"item_ID" : 9286,
+		"item_name" : "Moist Milk Bread"
+	},
+	{
+		"item_ID" : 6603,
+		"item_name" : "Oil of Fortitude"
+	},
+	{
+		"item_ID" : 724,
+		"item_name" : "Worker's Elixir"
+	},
+	{
+		"item_ID" : 725,
+		"item_name" : "Skilled Worker's Elixir"
+	},
+	{
+		"item_ID" : 9066,
+		"item_name" : "Vinegar"
+	},
+	{
+		"item_ID" : 670,
+		"item_name" : "Elixir of Human Hunt"
+	},
+	{
+		"item_ID" : 671,
+		"item_name" : "Elixir of Perfect Human Hunt"
+	},
+	{
+		"item_ID" : 734,
+		"item_name" : "Perfume of Courage"
+	},
+	{
+		"item_ID" : 6354,
+		"item_name" : "Sinner's Blood"
+	},
+	{
+		"item_ID" : 9316,
+		"item_name" : "Rainbow Button Mushroom Sandwich"
+	},
+	{
+		"item_ID" : 9317,
+		"item_name" : "Sweet Rainbow Button Mushroom Sandwich"
+	},
+	{
+		"item_ID" : 722,
+		"item_name" : "Elixir of Endurance"
+	},
+	{
+		"item_ID" : 723,
+		"item_name" : "Elixir of Overwhelming Endurance"
+	},
+	{
+		"item_ID" : 9426,
+		"item_name" : "Stir-Fried Meat"
+	},
+	{
+		"item_ID" : 9432,
+		"item_name" : "Special Stir-Fried Meat"
+	},
+	{
+		"item_ID" : 1200,
+		"item_name" : "Perfume of Insight"
+	},
+	{
+		"item_ID" : 9205,
+		"item_name" : "Aloe Cookie"
+	},
+	{
+		"item_ID" : 9294,
+		"item_name" : "Sweet Aloe Cookie"
+	},
+	{
+		"item_ID" : 732,
+		"item_name" : "Whale Tendon Elixir"
+	},
+	{
+		"item_ID" : 733,
+		"item_name" : "Tough Whale Tendon Elixir"
+	},
+	{
+		"item_ID" : 6183,
+		"item_name" : "Leather Glaze"
+	},
+	{
+		"item_ID" : 820845,
+		"item_name" : "Garaetteok"
+	},
+	{
+		"item_ID" : 820846,
+		"item_name" : "Chewy Garaetteok"
+	},
+	{
+		"item_ID" : 9427,
+		"item_name" : "Grilled Sausage"
+	},
+	{
+		"item_ID" : 9431,
+		"item_name" : "Smoked Sausage"
+	},
+	{
+		"item_ID" : 9214,
+		"item_name" : "Teff Bread"
+	},
+	{
+		"item_ID" : 9299,
+		"item_name" : "Spongy Teff Bread"
+	},
+	{
+		"item_ID" : 9409,
+		"item_name" : "Steamed Fish"
+	},
+	{
+		"item_ID" : 9439,
+		"item_name" : "Lean Steamed Fish"
+	},
+	{
+		"item_ID" : 9401,
+		"item_name" : "Steak"
+	},
+	{
+		"item_ID" : 9430,
+		"item_name" : "Juicy Steak"
+	},
+	{
+		"item_ID" : 678,
+		"item_name" : "Elixir of Demihuman Hunt"
+	},
+	{
+		"item_ID" : 679,
+		"item_name" : "Elixir of Fierce Demihuman Hunt"
+	},
+	{
+		"item_ID" : 9329,
+		"item_name" : "Delotia Milk Tea"
+	},
+	{
+		"item_ID" : 9330,
+		"item_name" : "Fragrant Delotia Milk Tea"
+	},
+	{
+		"item_ID" : 1188,
+		"item_name" : "Elixir of Brawn"
+	},
+	{
+		"item_ID" : 1189,
+		"item_name" : "Elixir of Raw Brawn"
+	},
+	{
+		"item_ID" : 54018,
+		"item_name" : "Organic Feed"
+	},
+	{
+		"item_ID" : 9333,
+		"item_name" : "Stir-Fried Bracken and Meat"
+	},
+	{
+		"item_ID" : 9334,
+		"item_name" : "Light Stir-Fried Bracken and Meat"
+	},
+	{
+		"item_ID" : 9217,
+		"item_name" : "Pistachio Fried Rice"
+	},
+	{
+		"item_ID" : 9302,
+		"item_name" : "Savory Pistachio Fried Rice"
+	},
+	{
+		"item_ID" : 9371,
+		"item_name" : "Mesima Chicken Soup"
+	},
+	{
+		"item_ID" : 1413,
+		"item_name" : "Perfume of Tenacity"
+	},
+	{
+		"item_ID" : 9268,
+		"item_name" : "Cheese Pie"
+	},
+	{
+		"item_ID" : 9273,
+		"item_name" : "High-quality Cheese Pie"
+	},
+	{
+		"item_ID" : 9265,
+		"item_name" : "Meat Pie"
+	},
+	{
+		"item_ID" : 9288,
+		"item_name" : "Lean Meat Pie"
+	},
+	{
+		"item_ID" : 9640,
+		"item_name" : "Eilton Meal"
+	},
+	{
+		"item_ID" : 9641,
+		"item_name" : "Special Eilton Meal"
+	},
+	{
+		"item_ID" : 9351,
+		"item_name" : "Citron Cider"
+	},
+	{
+		"item_ID" : 9352,
+		"item_name" : "Sour Citron Cider"
+	},
+	{
+		"item_ID" : 9475,
+		"item_name" : "Pan-Fried Oyster"
+	},
+	{
+		"item_ID" : 9476,
+		"item_name" : "Aromatic Pan-Fried Oyster"
+	},
+	{
+		"item_ID" : 54030,
+		"item_name" : "Sweet Honey Wine"
+	},
+	{
+		"item_ID" : 9635,
+		"item_name" : "Kamasylvia Meal"
+	},
+	{
+		"item_ID" : 9636,
+		"item_name" : "Special Kamasylvia Meal"
+	},
+	{
+		"item_ID" : 9406,
+		"item_name" : "Lizard Kebab"
+	},
+	{
+		"item_ID" : 9451,
+		"item_name" : "Lean Lizard Kebab"
+	},
+	{
+		"item_ID" : 9327,
+		"item_name" : "Delotia Juice"
+	},
+	{
+		"item_ID" : 9328,
+		"item_name" : "Chilled Delotia Juice"
+	},
+	{
+		"item_ID" : 9318,
+		"item_name" : "Stir-Fried Bracken"
+	},
+	{
+		"item_ID" : 9319,
+		"item_name" : "Savory Stir-Fried Bracken"
+	},
+	{
+		"item_ID" : 9419,
+		"item_name" : "Seafood Mushroom Salad"
+	},
+	{
+		"item_ID" : 9446,
+		"item_name" : "Special Seafood Mushroom Salad"
+	},
+	{
+		"item_ID" : 676,
+		"item_name" : "Elixir of Draining"
+	},
+	{
+		"item_ID" : 677,
+		"item_name" : "Elixir of Strong Draining"
+	},
+	{
+		"item_ID" : 9407,
+		"item_name" : "Fried Fish"
+	},
+	{
+		"item_ID" : 9429,
+		"item_name" : "Crispy Fried Fish"
+	},
+	{
+		"item_ID" : 15668,
+		"item_name" : "Kagtunak"
+	},
+	{
+		"item_ID" : 9423,
+		"item_name" : "Fish Fillet Salad"
+	},
+	{
+		"item_ID" : 9449,
+		"item_name" : "Fresh Fish Fillet Salad"
+	},
+	{
+		"item_ID" : 710,
+		"item_name" : "Elixir of Mentality"
+	},
+	{
+		"item_ID" : 711,
+		"item_name" : "Elixir of Clear Mentality"
+	},
+	{
+		"item_ID" : 9264,
+		"item_name" : "Fruit Pie"
+	},
+	{
+		"item_ID" : 9287,
+		"item_name" : "Sweet Fruit Pie"
+	},
+	{
+		"item_ID" : 9353,
+		"item_name" : "Citron Vinegar"
+	},
+	{
+		"item_ID" : 9473,
+		"item_name" : "Steamed Prawn"
+	},
+	{
+		"item_ID" : 9474,
+		"item_name" : "Hearty Steamed Prawn"
+	},
+	{
+		"item_ID" : 688,
+		"item_name" : "Elixir of Wind"
+	},
+	{
+		"item_ID" : 689,
+		"item_name" : "Elixir of Flowing Wind"
+	},
+	{
+		"item_ID" : 729,
+		"item_name" : "Antidote Elixir"
+	},
+	{
+		"item_ID" : 9004,
+		"item_name" : "Red Sauce"
+	},
+	{
+		"item_ID" : 5606,
+		"item_name" : "Refined Delotia Reagent"
+	},
+	{
+		"item_ID" : 9410,
+		"item_name" : "Desert Dumpling"
+	},
+	{
+		"item_ID" : 9453,
+		"item_name" : "Chewy Desert Dumpling"
+	},
+	{
+		"item_ID" : 4076,
+		"item_name" : "Metal Solvent"
+	},
+	{
+		"item_ID" : 9209,
+		"item_name" : "Assorted Side Dishes"
+	},
+	{
+		"item_ID" : 9298,
+		"item_name" : "Plentiful Assorted Side Dishes"
+	},
+	{
+		"item_ID" : 9258,
+		"item_name" : "Fruit and Vegetable Salad"
+	},
+	{
+		"item_ID" : 9285,
+		"item_name" : "Fresh Fruit and Vegetable Salad"
+	},
+	{
+		"item_ID" : 766001,
+		"item_name" : "Purified Lightstone of Fire"
+	},
+	{
+		"item_ID" : 9405,
+		"item_name" : "Steamed Bird"
+	},
+	{
+		"item_ID" : 9450,
+		"item_name" : "Well-aged Steamed Bird"
+	},
+	{
+		"item_ID" : 820805,
+		"item_name" : "Dongchimi"
+	},
+	{
+		"item_ID" : 820806,
+		"item_name" : "Sour Dongchimi"
+	},
+	{
+		"item_ID" : 9477,
+		"item_name" : "Butter-roasted Lobster"
+	},
+	{
+		"item_ID" : 9478,
+		"item_name" : "Golden Butter-roasted Lobster"
+	},
+	{
+		"item_ID" : 820825,
+		"item_name" : "Red Bean Porridge"
+	},
+	{
+		"item_ID" : 820826,
+		"item_name" : "Red Bean Porridge Full of Tteok"
+	},
+	{
+		"item_ID" : 9420,
+		"item_name" : "Stir-Fried Seafood"
+	},
+	{
+		"item_ID" : 9447,
+		"item_name" : "Special Stir-Fried Seafood"
+	},
+	{
+		"item_ID" : 1180,
+		"item_name" : "Elixir of Destruction"
+	},
+	{
+		"item_ID" : 1181,
+		"item_name" : "Elixir of Lethal Destruction"
+	},
+	{
+		"item_ID" : 9631,
+		"item_name" : "Knight Combat Rations"
+	},
+	{
+		"item_ID" : 820819,
+		"item_name" : "Soybean Jjigae"
+	},
+	{
+		"item_ID" : 820820,
+		"item_name" : "Savory Soybean Jjigae"
+	},
+	{
+		"item_ID" : 668,
+		"item_name" : "Resurrection Elixir"
+	},
+	{
+		"item_ID" : 669,
+		"item_name" : "Strong Resurrection Elixir"
+	},
+	{
+		"item_ID" : 9269,
+		"item_name" : "Omelet"
+	},
+	{
+		"item_ID" : 9291,
+		"item_name" : "Soft Omelet"
+	},
+	{
+		"item_ID" : 1156,
+		"item_name" : "Elixir of Labor"
+	},
+	{
+		"item_ID" : 1159,
+		"item_name" : "Elixir of Rough Labor"
+	},
+	{
+		"item_ID" : 9261,
+		"item_name" : "Oatmeal"
+	},
+	{
+		"item_ID" : 9276,
+		"item_name" : "Refined Oatmeal"
+	},
+	{
+		"item_ID" : 762,
+		"item_name" : "Elixir of Shock"
+	},
+	{
+		"item_ID" : 763,
+		"item_name" : "Elixir of Strong Shock"
+	},
+	{
+		"item_ID" : 9201,
+		"item_name" : "Fruit Wine"
+	},
+	{
+		"item_ID" : 9280,
+		"item_name" : "Luscious Fruit Wine"
+	},
+	{
+		"item_ID" : 9494,
+		"item_name" : "Five-Grain Chicken Porridge"
+	},
+	{
+		"item_ID" : 9495,
+		"item_name" : "Thick Five-Grain Chicken Porridge"
+	},
+	{
+		"item_ID" : 9486,
+		"item_name" : "Ghormeh Sabzi"
+	},
+	{
+		"item_ID" : 9487,
+		"item_name" : "Thick Ghormeh Sabzi"
+	},
+	{
+		"item_ID" : 9345,
+		"item_name" : "Chanterelle Porridge"
+	},
+	{
+		"item_ID" : 9346,
+		"item_name" : "Savory Chanterelle Porridge"
+	},
+	{
+		"item_ID" : 672,
+		"item_name" : "Elixir of Frenzy"
+	},
+	{
+		"item_ID" : 673,
+		"item_name" : "Elixir of Endless Frenzy"
+	},
+	{
+		"item_ID" : 9309,
+		"item_name" : "Coconut Fried Fish"
+	},
+	{
+		"item_ID" : 9312,
+		"item_name" : "Crispy Coconut Fried Fish"
+	},
+	{
+		"item_ID" : 9455,
+		"item_name" : "Steamed Whale Meat"
+	},
+	{
+		"item_ID" : 9457,
+		"item_name" : "Chewy Steamed Whale Meat"
+	},
+	{
+		"item_ID" : 9367,
+		"item_name" : "Mesima Rice Wine"
+	},
+	{
+		"item_ID" : 9368,
+		"item_name" : "Mild Mesima Rice Wine"
+	},
+	{
+		"item_ID" : 9490,
+		"item_name" : "Skewered Llama Cheese Melt"
+	},
+	{
+		"item_ID" : 9491,
+		"item_name" : "Spicy Skewered Llama Cheese Melt"
+	},
+	{
+		"item_ID" : 5125,
+		"item_name" : "Runn Light Fragment"
+	},
+	{
+		"item_ID" : 9343,
+		"item_name" : "Stir-Fried Chanterelle and Meat"
+	},
+	{
+		"item_ID" : 9344,
+		"item_name" : "Hearty Stir-fried Chanterelle and Meat"
+	},
+	{
+		"item_ID" : 712,
+		"item_name" : "Grim Reaper's Elixir"
+	},
+	{
+		"item_ID" : 713,
+		"item_name" : "Grim Soul Reaper's Elixir"
+	},
+	{
+		"item_ID" : 9634,
+		"item_name" : "Margoria Seafood Meal"
+	},
+	{
+		"item_ID" : 6355,
+		"item_name" : "Wise Man's Blood"
+	},
+	{
+		"item_ID" : 9308,
+		"item_name" : "Coconut Pasta"
+	},
+	{
+		"item_ID" : 9311,
+		"item_name" : "Sweet Coconut Pasta"
+	},
+	{
+		"item_ID" : 9469,
+		"item_name" : "Khalk's Fermented Wine"
+	},
+	{
+		"item_ID" : 9470,
+		"item_name" : "Khalk's Strong Fermented Wine"
+	},
+	{
+		"item_ID" : 9355,
+		"item_name" : "Citron Juice"
+	},
+	{
+		"item_ID" : 9356,
+		"item_name" : "Sweet Citron Juice"
+	},
+	{
+		"item_ID" : 6604,
+		"item_name" : "Oil of Corruption"
+	},
+	{
+		"item_ID" : 728,
+		"item_name" : "Elixir of Burn Removal"
+	},
+	{
+		"item_ID" : 749,
+		"item_name" : "Elixir of Time"
+	},
+	{
+		"item_ID" : 750,
+		"item_name" : "Elixir of Flowing Time"
+	},
+	{
+		"item_ID" : 1184,
+		"item_name" : "Elixir of Persistence"
+	},
+	{
+		"item_ID" : 1185,
+		"item_name" : "Elixir of Endless Persistence"
+	},
+	{
+		"item_ID" : 1161,
+		"item_name" : "Perfume of Charm"
+	},
+	{
+		"item_ID" : 9203,
+		"item_name" : "Cheese Gratin"
+	},
+	{
+		"item_ID" : 9282,
+		"item_name" : "Chewy Cheese Gratin"
+	},
+	{
+		"item_ID" : 9215,
+		"item_name" : "Freekeh Snake Stew"
+	},
+	{
+		"item_ID" : 9300,
+		"item_name" : "Thick Freekeh Snake Stew"
+	},
+	{
+		"item_ID" : 680,
+		"item_name" : "Elixir of Perforation"
+	},
+	{
+		"item_ID" : 681,
+		"item_name" : "Elixir of Brutal Perforation"
+	},
+	{
+		"item_ID" : 9463,
+		"item_name" : "King of Jungle Hamburg"
+	},
+	{
+		"item_ID" : 9464,
+		"item_name" : "Jumbo King of Jungle Hamburg"
+	},
+	{
+		"item_ID" : 9424,
+		"item_name" : "Meat Soup"
+	},
+	{
+		"item_ID" : 9434,
+		"item_name" : "Special Meat Soup"
+	},
+	{
+		"item_ID" : 9361,
+		"item_name" : "Pickled Citron and Onions"
+	},
+	{
+		"item_ID" : 9362,
+		"item_name" : "Crisp Pickled Citron and Onions"
+	},
+	{
+		"item_ID" : 890,
+		"item_name" : "Perfume of Verdure"
+	},
+	{
+		"item_ID" : 1409,
+		"item_name" : "Elixir of Edania"
+	},
+	{
+		"item_ID" : 1410,
+		"item_name" : "Strong Elixir of Edania"
+	},
+	{
+		"item_ID" : 9335,
+		"item_name" : "Chicken Breast Salad"
+	},
+	{
+		"item_ID" : 9336,
+		"item_name" : "Fresh Chicken Breast Salad"
+	},
+	{
+		"item_ID" : 575,
+		"item_name" : "Whale Tendon Potion"
+	},
+	{
+		"item_ID" : 576,
+		"item_name" : "Superior Whale Tendon Potion"
+	},
+	{
+		"item_ID" : 716,
+		"item_name" : "Defense Elixir"
+	},
+	{
+		"item_ID" : 717,
+		"item_name" : "Elixir of Steel Defense"
+	},
+	{
+		"item_ID" : 740,
+		"item_name" : "Griffon's Elixir"
+	},
+	{
+		"item_ID" : 741,
+		"item_name" : "Strong Griffon's Elixir"
+	},
+	{
+		"item_ID" : 6352,
+		"item_name" : "Tyrant's Blood"
+	}
+]}
