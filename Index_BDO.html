@@ -1,27 +1,39 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="BDO Scanner website created by the BDO Team">
     <title>BDO Scanner</title>
+<<<<<<< HEAD
     <script src="main.js" defer></script>
     <link rel="stylesheet" href="Index_BDO1.css">
-    <link rel="icon" type="image/jpeg" href="images.jpg">
+    <link rel="icon" type="image/jpeg" href="home_index_page_photo.png/images.jpg">
 </head>
 <body>
     
+=======
+    <link rel="icon" type="image/jpeg" href="home_index_page_photo.png/images.jpg">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/main.js" defer></script>
+</head>
+
+
+
+<body >
+>>>>>>> e5c1dd4 (I updated index_BDO.html)
 <header>
     <h1>BDO SCANNER</h1>
-    <nav>
-        <img src = "/workspaces/BDO-Scanner/home_index_page_photo.png/8083b859a6613e0bfe2178feb7893baa.jpg"  alt="Home" style="width: 35px; height: 35px; margin: 23px; padding: 23px; vertical-align: middle;"  a href="Index_BDO.html">
-        <a href="Graph.html">Graph</a>
-        <a href="SUMMARY.html">Summary</a>
+    <nav aria-label="Main navigation">
+        <a class="nav-home" href="index.html" aria-current="page">
+            <img src="home_index_page_photo.png/logo_no_white_border.webp" alt="Home">
+        </a>
+        <a href="graph.html">Graph</a>
+        <a href="summary.html">Summary</a>
     </nav>
 </header>
 
+<<<<<<< HEAD
 <main>
    
    
@@ -33,17 +45,51 @@
                  <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.pdf">
                  <p id="file-name">PNG, JPG, or PDF</p>
               </div>
+=======
+
+
+<main  class=" card-row">
+    <section aria-labelledby="upload-title">
+        <div class="card upload-card">
+            <h2 id="upload-title">Upload Your File</h2>
+            <label for="file-input" class="upload-button">Choose File</label>
+            <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.pdf">
+            <p id="file-name" aria-live="polite">PNG, JPG, or PDF</p>
+        </div>
+ </section>
+
+    
+
+    <section aria-labelledby="graph-title">
+        <div class="card graph-card">
+            <h2 id="graph-title">ANALYSIS GRAPH</h2>
+            <button type="button" id="graph-btn">Graph</button>
+>>>>>>> e5c1dd4 (I updated index_BDO.html)
         </div>
     </section>
+<section aria-labelledby="summary-title">
+    <div class="card summary-card">
+        <video class="card-video" autoplay muted loop playsinline>
+            <source src="home_index_page_photo.png/IMG_0804.MOV" type="video/mp4">
+        </video>
+        <div class="card-content">
+            <h2 id="summary-title">SUMMARY</h2>
+            <button type="button" id="summary-btn">Check My Summary</button>
+            <p>This is the summary page for the BDO page where you can find the most recent activities.</p>
+        </div>
+    </div>
+</section>
 
 
 
-    <section>
-        <div id = "2" class="Part_two">
-            <h2>ANALYSIS GRAPH</h2>
-            <button type= "button" onclick="window.location.href='Graph.html'">Graph</button>
+    <section aria-labelledby="uploads-title">
+        <div class="card uploads-card">
+            <h2 id="uploads-title">MY UPLOADS</h2>
+            <!-- main.js fills this with the list of files you uploaded -->
+            <div id="uploads-container">Loading...</div>
         </div>
     </section>
+<<<<<<< HEAD
         
 
     <section>  
@@ -78,6 +124,22 @@
     <a href = " URL link here"> Privacy Policy</a>
     <a href = " URL link here"> Privacy Policy</a>
   
+=======
+</main>
+
+<footer class="site-footer">
+    <p class="footer-brand">BDO SCANNER</p>
+    <p class="footer-tagline">Scan. Analyze. Summarize.</p>
+    <nav aria-label="Footer navigation">
+        <ul class="footer-links">
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Terms of Service</a></li>
+            <li><a href="#">Cookie Policy</a></li>
+            <li><a href="#">Contact</a></li>
+        </ul>
+    </nav>
+    <p class="footer-copy">This page is made by the BDO Team &copy; Fall 2026</p>
+>>>>>>> e5c1dd4 (I updated index_BDO.html)
 </footer>
 
 </body>
