@@ -38,7 +38,7 @@ public class Main {
     // Folder watched for new screenshots (or pass a folder or a single file as the first argument). BDO_UPLOADS
     // overrides it: the same setting tells Server.java where to save uploads, so the two always use one folder.
     private static final Path SCREENSHOTS = Path.of(System.getenv().getOrDefault("BDO_UPLOADS",
-            "C:/Users/ninja/Links/BDOScanner/BDOScanner/Screenshots"));
+            "C:/Users/ninja/Links/BDOScanner/BDOScanner/Screenshots/Uploads"));
 
     // The storage holds no Immortal items: report "Fury Draught", not "Immortal: Fury Draught" (same picture).
     private static final boolean NO_IMMORTALS = true;
