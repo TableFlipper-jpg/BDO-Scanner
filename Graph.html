@@ -1,57 +1,40 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="BDO Scanner website created by the BDO Team">
-    <title>BDO Scanner</title>
+    <title>Analysis Graph - BDO Scanner</title>
+    <link rel="icon" type="image/jpeg" href="home_index_page_photo.png/images.jpg">
+    <link rel="stylesheet" href="styles.css">
     <script src="main.js" defer></script>
-    <link rel="stylesheet" href="Index_BDO1.css">
 </head>
-
 <body>
-    
-
 
 <header>
     <h1>BDO SCANNER</h1>
-    <nav>
-        <a href="Index_BDO.html" >Home</a>
-        <a href="Graph.html">Graph</a>
-        <a href="SUMMARY.html">Summary</a>
+    <nav aria-label="Main navigation">
+        <a class="nav-home" href="index.html">
+            <img src="home_index_page_photo.png/logo_no_white_border.webp" alt="Home">
+        </a>
+        <a href="graph.html" aria-current="page">Graph</a>
+        <a href="summary.html">Summary</a>
     </nav>
 </header>
 
 <main>
-     <section> 
-       <div> 
-       <h1> This is for the Graph's </h1>
-       </div>
-
-     </section>
-   
-
-   
+    <section aria-labelledby="graph-title">
+        <div class="card">
+            <h2 id="graph-title">ANALYSIS GRAPH</h2>
+            <!-- main.js fills this with the table from the database -->
+            <div id="graph-container">Loading...</div>
+        </div>
+    </section>
 </main>
 
-
-
-
-<footer>
-    This page is made by BDO TEAM @ Fall of 2026
-    <br> 
-    <br> 
-    <br> 
-    <a href = " URL link here"> Privacy Policy</a>
-    <a href = " URL link here"> Terms of Service</a>
-    <a href = " URL link here"> Cookie Policy / Disclaimer:</a>
-    <a href = " URL link here"> Contact Page / Email</a>
-    <a href = " URL link here"> Social Media Icons</a>
-    <a href = " URL link here"> Privacy Policy</a>
-    <a href = " URL link here"> Privacy Policy</a>
-  
+<footer class="site-footer">
+    <p class="footer-brand">BDO SCANNER</p>
+    <p class="footer-tagline">Scan. Analyze. Summarize.</p>
+    <p class="footer-copy">This page is made by the BDO Team &copy; Fall 2026</p>
 </footer>
 
 </body>
