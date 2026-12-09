@@ -4549,5 +4549,26 @@
 		"item_type" : "Alchemy",
 		"item_group" : 821255,
 		"item_worth" : 1
+	},
+	{
+		"item_ID" : 6520,
+		"item_name" : "Dried Pearl Oyster Flesh",
+		"item_type" : "Cooking",
+		"item_group" : 5754,
+		"item_worth" : 5
+	},
+	{
+		"item_ID" : 8201,
+		"item_name" : "Mudskipper",
+		"item_type" : "Cooking",
+		"item_group" : 5101,
+		"item_worth" : 1
+	},
+	{
+		"item_ID" : 4496,
+		"item_name" : "Magical Olivine Powder",
+		"item_type" : "Alchemy",
+		"item_group" : 4496,
+		"item_worth" : 1
 	}
 ]}
