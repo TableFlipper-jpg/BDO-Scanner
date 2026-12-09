@@ -14,7 +14,8 @@ rem Both programs below inherit this. Look in there now and then, and delete old
 set "BDO_UPLOADS=%~dp0Screenshots\Uploads"
 if not exist "%BDO_UPLOADS%" mkdir "%BDO_UPLOADS%"
 
-start "BDO backend" cmd /k "set BDO_API_ONLY=1&& java Server.java"
+rem The backend is compiled together with mathCalc (storage values and market prices), into bin\server
+start "BDO backend" cmd /k "javac -d bin\server Server.java mathCalc\*.java && set BDO_API_ONLY=1&& java -cp bin\server Server"
 rem The scanner is compiled fresh every start (into bin\scanner, so the newest code always runs; plain
 rem "java Main" would run whatever old Main.class is lying in bdo-test).
 start "BDO scanner" cmd /k "javac -d bin\scanner bdo-test\*.java && java -cp bin\scanner Main"

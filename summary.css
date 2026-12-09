@@ -1,1 +1,117 @@
+/* Summary page: storage value table (filled by summary.js) ------------------ */
 
+/* The big total at the top */
+.value-total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 6px 0 20px;
+}
+.value-total .label {
+    color: #d1caca;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+.value-total .amount {
+    color: #d4af37;
+    font-size: 40px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+.value-total small { font-size: 16px; color: #d1caca; }
+.value-total .sub  { color: #d1caca; font-size: 14px; }
+
+/* Screenshot line + search */
+.summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 24px;
+    margin-bottom: 10px;
+    color: #d1caca;
+    text-align: left;
+}
+#summary-search {
+    padding: 8px 12px;
+    min-width: 220px;
+    border: 1px solid #8b6f2f;
+    border-radius: 8px;
+    background: #1b1b1b;
+    color: #eeeeee;
+}
+
+/* Sold out / max / min counts */
+.state-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+/* The table: full length on the page (you scroll the page, not a box inside it).
+   No overflow here on purpose: that is what lets the column titles stick to the top of the window. */
+.table-wrap {
+    border: 1px solid #8b6f2f;
+    border-radius: 12px;
+    background: rgba(20, 20, 20, 0.88);   /* keeps the numbers readable over the page's background art */
+}
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    text-align: left;
+}
+.summary-table th {
+    position: sticky;                     /* the column titles stay at the top of the window while you scroll */
+    top: 0;
+    z-index: 1;
+    padding: 12px 16px;
+    background: #1b1b1b;
+    color: #d4af37;
+    border-bottom: 2px solid #8b6f2f;
+    letter-spacing: 0.5px;
+}
+.summary-table td {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+    color: #eeeeee;
+}
+/* round the table's corners to match its border (the box no longer clips them) */
+.summary-table th:first-child { border-top-left-radius: 12px; }
+.summary-table th:last-child  { border-top-right-radius: 12px; }
+.summary-table tbody tr:last-child td { border-bottom: none; }
+
+.summary-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.03); }
+.summary-table tbody tr:hover           { background: rgba(212, 175, 55, 0.10); }
+
+.summary-table .num   { text-align: right; font-variant-numeric: tabular-nums; }
+.summary-table .rank  { width: 3em; color: #8b6f2f; text-align: right; }
+.summary-table .value { color: #d4af37; font-weight: bold; }
+.summary-table tbody tr:nth-child(-n + 3) .value { font-size: 16px; }   /* the 3 most valuable */
+.summary-table tr.unpriced td { color: #888888; font-style: italic; }   /* not on the market */
+
+/* Status tags (hover one to see its full message) */
+.tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: help;
+}
+.tag.good { background: rgba(60, 179, 113, 0.18); color: #6fdc9a; }   /* sold out: sells instantly */
+.tag.gold { background: rgba(212, 175, 55, 0.18); color: #d4af37; }   /* at the maximum price */
+.tag.bad  { background: rgba(139, 0, 0, 0.35);    color: #ff8a8a; }   /* stuck at the minimum */
+
+.empty { opacity: 0.8; }
+
+/* Phones */
+@media (max-width: 600px) {
+    .table-wrap { overflow-x: auto; }    /* narrow screens: slide the table sideways if it doesn't fit */
+    .value-total .amount { font-size: 28px; }
+    .summary-table th, .summary-table td { padding: 8px 10px; }
+    #summary-search { min-width: 0; width: 100%; }
+}

@@ -23,6 +23,12 @@ public class Server {
     static Path UPLOADS = Paths.get(System.getenv().getOrDefault("BDO_UPLOADS", "Screenshots")).toAbsolutePath().normalize();
     static Path WEBSITE = Paths.get(System.getenv().getOrDefault("BDO_WEBSITE", ".")).toAbsolutePath().normalize();
 
+    // Storage values (mathCalc): item ids for live market prices, a saved price file to fall back on when the market
+    // is blocking us (made by: python bdo_market.py in IconGrabber\Icons_Data), and the market region.
+    static final Path MANIFEST = Paths.get("icons_and_data/icons/manifest.csv").toAbsolutePath();
+    static final Path MARKET_FILE = Paths.get("IconGrabber/Icons_Data/bdo_output/market_NA.csv").toAbsolutePath();
+    static final String REGION = System.getenv().getOrDefault("BDO_REGION", "NA");
+
 
 
     // DB PERSON: add the database connection string here (for example a SQLite file or your DBeaver database).
@@ -59,6 +65,8 @@ public class Server {
         // Until there is a database: the item totals of the most recent scan, as the scanner saved them in
         // <uploads>/results/<name>-totals.csv
         if (!API_ONLY) s.createContext("/api/summary", api(Server::latestTotals));
+        // the newest scan with its market value (feeds summary.js on this computer)
+        if (!API_ONLY) s.createContext("/api/value", api(Server::latestValue));
         s.createContext("/api/graph", api(x -> json(x, 200, "[]")));
         s.start();
         System.out.println(API_ONLY
@@ -166,7 +174,8 @@ public class Server {
             try {
                 if (Files.exists(totals) && Files.getLastModifiedTime(totals).toMillis() >= savedAt - 1000) {
                     Thread.sleep(250); // let the scanner finish writing the file
-                    json(x, 200, "{\"status\":\"ok\",\"file\":\"" + jsonText(name) + "\",\"rows\":" + totalsJson(totals) + "}");
+                    json(x, 200, "{\"status\":\"ok\",\"file\":\"" + jsonText(name) + "\",\"rows\":" + totalsJson(totals)
+                            + ",\"value\":" + priceScan(totals) + "}");
                     return;
                 }
                 Thread.sleep(250);
@@ -271,6 +280,71 @@ public class Server {
 
 
 
+
+    /**
+     * Prices one scan: live prices (falling back to the saved price file when the market is blocking us), writes the
+     * value CSV (mathCalc/StorageValue), adds each item's market situation (mathCalc/MarketStatus), and returns it
+     * as JSON for the Summary page:
+     *   {"screenshot": "...png", "pricedAt": 1765..., "rows": [{Item, Quantity, PriceEach, Value,
+     *                                                         SellNow, State, Message}, ...]}
+     * A problem here never breaks an upload: the page just gets no rows.
+     */
+    static String priceScan(Path totals) {
+        String screenshot = totals.getFileName().toString().replace("-totals.csv", ".png");
+        try {
+            java.util.Map<String, StorageValue.Price> prices;
+            try {
+                prices = MarketPrices.forScan(totals, MANIFEST, REGION);
+            } catch (IOException e) {
+                System.out.println("Live prices failed, using the saved price file " + MARKET_FILE);
+                prices = StorageValue.loadPrices(MARKET_FILE);
+            }
+            java.util.List<StorageValue.Line> lines = StorageValue.valueStorage(totals, prices);
+            StorageValue.writeCsv(lines, StorageValue.defaultOutput(totals));
+
+            java.util.List<String> ids = lines.stream().map(StorageValue.Line::id).filter(id -> !id.isEmpty()).toList();
+            java.util.Map<String, MarketStatus.Status> status = MarketStatus.forIds(ids, REGION);
+
+            return "{\"screenshot\":\"" + jsonText(screenshot) + "\",\"pricedAt\":" + System.currentTimeMillis()
+                    + ",\"rows\":" + valueJson(lines, status) + "}";
+        } catch (IOException | InterruptedException | RuntimeException e) {
+            System.out.println("Could not price " + screenshot + ": " + e);
+            return "{\"screenshot\":\"" + jsonText(screenshot) + "\",\"rows\":[]}";
+        }
+    }
+
+    /** StorageValue's lines plus MarketStatus's answers, as a JSON array for the page. */
+    static String valueJson(java.util.List<StorageValue.Line> lines, java.util.Map<String, MarketStatus.Status> status) {
+        StringBuilder out = new StringBuilder("[");
+        for (StorageValue.Line l : lines) {
+            MarketStatus.Status s = status.get(l.id());
+            if (out.length() > 1) out.append(',');
+            out.append("{\"Item\":\"").append(jsonText(l.name())).append('"')
+               .append(",\"Quantity\":").append(l.quantity())
+               .append(",\"PriceEach\":").append(l.priceEach() == null ? "null" : l.priceEach())
+               .append(",\"Value\":").append(l.priceEach() == null ? "null" : l.totalValue())
+               .append(",\"SellNow\":").append(s == null ? "null" : s.sellNow())
+               .append(",\"State\":\"").append(s == null ? "" : s.state()).append('"')
+               .append(",\"Message\":\"").append(s == null ? "" : jsonText(s.message())).append("\"}");
+        }
+        return out.append(']').toString();
+    }
+
+    // GET /api/value: the newest scan, priced (only on this computer; website visitors get theirs with the upload)
+    static void latestValue(HttpExchange x) throws IOException {
+        Path newest = newestTotals();
+        json(x, 200, newest == null ? "{\"screenshot\":\"\",\"rows\":[]}" : priceScan(newest));
+    }
+
+    /** The most recent results/<name>-totals.csv in the upload folder, or null if nothing was scanned yet. */
+    static Path newestTotals() throws IOException {
+        Path results = UPLOADS.resolve("results");
+        if (!Files.isDirectory(results)) return null;
+        try (Stream<Path> list = Files.list(results)) {
+            return list.filter(p -> p.getFileName().toString().endsWith("-totals.csv"))
+                    .max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())).orElse(null);
+        }
+    }
 
     // GET /api/summary: the newest results/<name>-totals.csv written by the scanner, as
     //   [{"Screenshot": ..., "Item": ..., "Total": ..., "Note": ...}, ...]   ([] while nothing has been scanned)

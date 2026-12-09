@@ -6,7 +6,10 @@
     <title>Summary - BDO Scanner</title>
     <link rel="icon" type="image/jpeg" href="home_index_page_photo.png/images.jpg">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="summary.css">
+    <!-- main.js first: summary.js uses its helpers ($, esc, load, REMOTE) -->
     <script src="main.js" defer></script>
+    <script src="summary.js" defer></script>
 </head>
 <body>
 
@@ -26,7 +29,7 @@
     <section aria-labelledby="summary-title">
         <div class="card">
             <h2 id="summary-title">MY SUMMARY</h2>
-            <!-- main.js fills this with the table from the database -->
+            <!-- summary.js fills this with the storage's market value, most valuable item first -->
             <div id="summary-container">Loading...</div>
         </div>
     </section>

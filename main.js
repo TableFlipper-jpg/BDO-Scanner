@@ -27,11 +27,13 @@ function makeTable(box, rows) {
 }
 
 
-function load(path, id) {
+// Fills the element with id `id` from the address API + path; `draw` turns the answer into HTML
+// (a plain table unless a page gives its own, like summary.js does).
+function load(path, id, draw = makeTable) {
     const box = $(id);
     if (!box) return;
     return fetch(API + path, { headers: HEADERS }).then(r => r.ok ? r.json() : Promise.reject())
-        .then(rows => makeTable(box, rows))
+        .then(data => draw(box, data))
         .catch(() => box.textContent = "Could not reach the scanner. Is it running?");
 }
 
@@ -57,6 +59,10 @@ function chooseFile(file) {
             label.textContent = answer.status === "ok" ? "Scanned: " + file.name : answer.message || "Uploaded: " + file.name;
             if (result && answer.rows) makeTable(result, answer.rows);
             if (answer.rows) remember(answer.rows);
+            // the storage's market value, for the Summary page (summary.js reads it back)
+            if (answer.value) {
+                try { localStorage.setItem("lastValue", JSON.stringify(answer.value)); } catch (e) { /* private window */ }
+            }
             if (!REMOTE) return load("/files", "uploads-container");
         })
         .catch(answer => {
@@ -73,16 +79,8 @@ function remember(rows) {
     try { localStorage.setItem("lastScan", JSON.stringify(rows)); } catch (e) { /* private window: not kept */ }
 }
 
-function showLastScan(id) {
-    const box = $(id);
-    if (!box) return;
-    let rows = [];
-    try { rows = JSON.parse(localStorage.getItem("lastScan") || "[]"); } catch (e) { /* nothing kept */ }
-    makeTable(box, rows);
-}
-
 if ($("file-input")) $("file-input").onchange = e => { chooseFile(e.target.files[0]); e.target.value = ""; };
 [["graph-btn", "graph.html"], ["summary-btn", "summary.html"]].forEach(([id, page]) => { if ($(id)) $(id).onclick = () => location.href = page; });
 load("/graph", "graph-container");
-if (REMOTE) showLastScan("summary-container");
-else { load("/files", "uploads-container"); load("/summary", "summary-container"); }
+if (!REMOTE) load("/files", "uploads-container");
+// The Summary page fills itself: see summary.js
