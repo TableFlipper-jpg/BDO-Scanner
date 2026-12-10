@@ -32,6 +32,7 @@ FROM JSON_TABLE(
 ) AS jt; */
 
 -- Can't do LOAD_FILE on DBeaver as I'm using the school-given database and I don't have the perimissions
+-- Probably has to be done with LOAD DATA LOCAL INFILE on server-side
 
 DELETE FROM UserInput
 WHERE item NOT IN (SELECT item_id FROM Materials);
