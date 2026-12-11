@@ -5,7 +5,7 @@
 DROP TABLE IF EXISTS DataOutput;
 
 -- CREATE TABLE Materials(item_ID int PRIMARY KEY, item_name varchar(500), item_type varchar(500), item_group int, item_worth int);
--- CREATE TABLE Recipes(recipe_id text, recipe_name text, produced_item_name text, produced_item_id int, ingredient_name text, ingredient_id int, ingredient_amount int);
+-- CREATE TABLE Recipes(recipe_id text, recipe_name text, produced_item_name text, produced_item_id int, produced_amount decimal(4,2), ingredient_name text, ingredient_id int, ingredient_amount int);
 -- CREATE TABLE Recipe_Products(item_ID int, item_name varchar(500));
 -- CREATE TABLE UserInput(item int, quantity int);
 CREATE TABLE DataOutput(item_id int, item_name text);
