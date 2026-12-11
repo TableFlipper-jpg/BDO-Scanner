@@ -21,14 +21,80 @@
     </nav>
 </header>
 
+    
 <main>
-    <section aria-labelledby="graph-title">
-        <div class="card">
-            <h2 id="graph-title">ANALYSIS GRAPH</h2>
-            <!-- main.js fills this with the table from the database -->
-            <div id="graph-container">Loading...</div>
+    <section class="card summary-card">
+        <h2>Raw Materials</h2>
+        <div style="width: 100%; max-width: 450px;">
+            <canvas id="rawChart"></canvas>
         </div>
     </section>
+
+    <section class="card summary-card">
+        <h2>Crafted Materials</h2>
+        <div style="width: 100%; max-width: 450px;">
+            <canvas id="craftedChart"></canvas>
+        </div>
+    </section>
+
+    <!-- libraries for charts.js to read csv files -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script>
+      // the files are read from here to the server
+        const RAW_CSV     = 'test.csv';
+        const CRAFTED_CSV = 'crafted_materials.csv';
+
+        //this  is for the chart color text 
+        Chart.defaults.color = '#eeeeee';
+        loadCsv(RAW_CSV, 'rawChart', 'Raw Materials');
+        loadCsv(CRAFTED_CSV, 'craftedChart', 'Crafted Materials');
+
+
+        function loadCsv(path, canvasId, title){
+        Papa.parse(path,{
+        download: true,       
+        header: true,
+        skipEmptyLines: true,
+        transformHeader: h => h.trim().toLowerCase(),
+        complete: function (results){
+        const rows = results.data
+          .filter(row => row.id && row.total_value)  // this filter will  skip the total row and empty rows
+          .sort((a, b) => Number(b.total_value) - Number(a.total_value))
+          .slice(0, 6);  
+          // in here I'm limiting the chart slices as you can change that based on what you want 
+
+          const labels = rows.map(row => row.name + ' (' + row.id + ')');
+        const values = rows.map(row => Number(row.total_value));
+        
+        
+
+      drawPie(canvasId, title, labels, values);},
+      error: function () {
+      document.getElementById(canvasId).outerHTML =
+      '<p> can not load the informatoin  ' + path   + '</p>';
+          }
+      });
+  }
+
+
+
+    function drawPie(canvasId, title,  labels, values){
+            new Chart (document.getElementById(canvasId),{
+            type: 'pie',
+            data:{
+            labels: labels,
+            datasets: [{label:
+              'Total Value',data: values } ]},
+              options: {
+              plugins: {title: {
+              display: true, text: title,
+              color: '#d4af37'}
+                }
+            }
+      });
+  }
+</script>
 </main>
 
 <footer class="site-footer">
