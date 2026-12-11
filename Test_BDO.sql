@@ -15,23 +15,7 @@ CREATE TABLE DataOutput(item_id int, item_name text);
 -- LOAD DATA LOCAL INFILE "/exampleFilePath.../Recipe_Products.something" INTO TABLE Recipe_Products;
 -- LOAD DATA LOCAL INFILE "/exampleFilePath.../Screenshot_Data.something" INTO TABLE UserInput;
 
-/* Alternatively for JSON files
-SET @json = LOAD_FILE('/exampleFilePath.../Materials.json');
-INSERT INTO Materials (item_ID, item_name, item_type, item_group, item_worth)
-SELECT item_ID, item_name, item_type, item_group, item_worth
-FROM JSON_TABLE(
-    @json,
-    '$.Materials[*]'
-    COLUMNS (
-        item_ID INT PATH '$.item_ID',
-        item_name VARCHAR(500) PATH '$.item_name',
-        item_type VARCHAR(500) PATH '$.item_type',
-        item_group INT PATH '$.item_group',
-        item_worth INT PATH '$.item_worth'
-    )
-) AS jt; */
-
--- Can't do LOAD_FILE on DBeaver as I'm using the school-given database and I don't have the perimissions
+-- Needs to read from CSV files, will likely need additional code to transfer data correctly
 -- Probably has to be done with LOAD DATA LOCAL INFILE on server-side
 
 DELETE FROM UserInput
