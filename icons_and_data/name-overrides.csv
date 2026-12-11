@@ -3,3 +3,6 @@ scanner name,your name
 # no-Immortals setting has removed "Immortal: "), and the name you want on the right.
 # Useful for items missing from the manifests that share an icon with one that is listed.
 Celerity Draught,Unbridled Celerity Draught
+# Not sold on the Central Market, so they can't be in this storage. Same picture as these:
+Herb,Sunrise Herb
+Mushroom,Arrow Mushroom

@@ -51,6 +51,8 @@ public final class QuantityReader {
     // (Measured on two panels: wood 58 -> 84, materials 69 -> 86 of 90 right, elixirs unchanged at 63.)
     private static final int MAX_TINT = 10;
     private static final int MIN_GLYPH_HEIGHT = 4;
+    // Digits have a dark outline: a pixel darker than this must be within 2 px. LIGHT is for glowing icons.
+    private static final int DARK_OUTLINE = 45, LIGHT_OUTLINE = 65;
     private final Map<Character, List<float[][]>> glyphs;
 
     // Any-size mode: the game draws the digit font at a pixel size of its own at each UI size, so instead of
@@ -101,21 +103,39 @@ public final class QuantityReader {
     public Quantity read(BufferedImage screenshot, int x, int y, int size) {
         // any size: read at the cell's own size (geometry scaled to it), sharing this reader's examples
         if (anySize && size != box) return new QuantityReader(size, glyphs, true).read(screenshot, x, y, size);
-        float[][] band = band(screenshot, x, y, size);
-        if (band == null || glyphs.isEmpty()) return new Quantity("", -1);
+        if (!anySize && Math.abs(size - box) <= 1) {
+            String text = readShapes(screenshot, x, y);
+            if (valueOf(text) >= 0) return new Quantity(text, valueOf(text));
+        }
+        // other UI sizes, or nothing found: cut the number into characters first
+        float[][] band = band(screenshot, x, y, size, DARK_OUTLINE);
+        Reading strict = read(band);
+        // Over a bright or glowing icon the outline is lighter, and whole strokes are lost ("4683" read as "4533").
+        // Read again with a lighter outline allowed: icon detail can then look like extra digits, so that reading
+        // only counts when it has the same form and matches the examples better.
+        Reading light = read(band(screenshot, x, y, size, LIGHT_OUTLINE));
+        boolean sameForm = light.text().replaceAll("\\d", "0").equals(strict.text().replaceAll("\\d", "0"));
+        Reading best = sameForm && light.cost() < strict.cost() ? light : strict;
+        // the game shows no number on a single item (band is null when the slot is cut off by the picture's edge)
+        if (best.text().isEmpty() && band != null && !glyphs.isEmpty()) return new Quantity("1", 1);
+        return new Quantity(best.text(), valueOf(best.text()));
+    }
+
+    /** A number read from a band and how badly it matches the examples (lower is better). */
+    private record Reading(String text, double cost) { }
+
+    private Reading read(float[][] band) {
+        if (band == null || glyphs.isEmpty()) return new Reading("", Double.MAX_VALUE);
         List<Seg> segs = segments(band);
         while (!segs.isEmpty() && isDot(segs.get(0))) segs.remove(0);
-        if (anySize && !setLine(segs)) return new Quantity("", -1);
+        if (anySize && !setLine(segs)) return new Reading("", Double.MAX_VALUE);
 
         // The game writes either plain digits ("17351") or digits, a dot, one digit and K/M ("288.3K"). Read the
         // whole number at once: try every way of grouping the pieces into characters that fits one of those
         // forms (a wide "M" often falls apart into two or three pieces) and keep the grouping that matches the
         // example glyphs best.
         Parse best = parse(segs, 0, 0, 0, new HashMap<>());
-        if (best != null) {
-            String t = best.text();
-            return new Quantity(t, valueOf(t));
-        }
+        if (best != null) return new Reading(best.text(), best.cost());
 
         // no grouping fits a known form: read piece by piece (the result will be rejected as not a number)
         int dot = -1;
@@ -133,8 +153,7 @@ public final class QuantityReader {
                 text.append(classify(suffix.ink(), suffix.x0(), suffix.x1(), SUFFIXES)[0]);
             }
         }
-        String t = text.toString();
-        return new Quantity(t, valueOf(t));
+        return new Reading(text.toString(), Double.MAX_VALUE);
     }
 
     private static final String DIGITS = "0123456789", SUFFIXES = "KM";
@@ -305,10 +324,175 @@ public final class QuantityReader {
         return new double[]{best, span};
     }
 
+    // ---------------------------------------------------------------- reading by sliding the digit shapes
+
+    // Every example is tried at every position, and the row of characters that explains the most white strokes wins.
+    // Nothing has to be cut apart first, so touching digits and icon detail next to the number do no harm.
+    private static final String CHARS = "0123456789.KM";
+    private static final int DOT = 10, K = 11, M = 12;
+    private static final double MISS = 2.7;       // cost of a stroke pixel that is not white (a white one earns 1)
+    private static final double CHAR_PRICE = 3.5; // every character must explain more than this
+    private static final double TOO_POOR = -3;    // placements scoring less are dropped
+
+    /** An example's pixels to look at: its strokes (ink > 0) and the dark outline round them (ink 0). */
+    private record Shape(int character, int width, int[] xs, int[] ys, float[] ink) { }
+    /** A shape placed with its left edge at column x0. */
+    private record Placed(int x0, double score) { }
+    private record Found(String text, double score) { }
+
+    private volatile List<Shape> shapes;
+
+    private synchronized List<Shape> shapes() {
+        if (shapes != null) return shapes;
+        List<Shape> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>(); // many examples are exactly the same
+        int lastRow = h - (int) Math.round(h * 2 / 13.0);       // below this is the slot's frame
+        for (Map.Entry<Character, List<float[][]>> e : glyphs.entrySet()) {
+            for (float[][] example : e.getValue()) {
+                int gw = example[0].length, first = h, bottom = -1;
+                for (int y = 0; y < lastRow; y++) {
+                    for (float v : example[y]) {
+                        if (v > STRONG) { first = Math.min(first, y); bottom = y; }
+                    }
+                }
+                if (bottom < 0) continue;
+                float[][] g = new float[h][gw];
+                for (int y = Math.max(0, first - 1); y <= Math.min(h - 1, bottom + 1); y++) g[y] = example[y];
+                if (!seen.add(e.getKey() + java.util.Arrays.deepToString(g))) continue;
+
+                List<int[]> at = new ArrayList<>();
+                for (int y = 0; y < h; y++) {
+                    for (int x = -1; x <= gw; x++) if (inkAt(g, x, y) > 0 || touchesStroke(g, x, y)) at.add(new int[]{x, y});
+                }
+                int[] xs = new int[at.size()], ys = new int[at.size()];
+                float[] ink = new float[at.size()];
+                for (int i = 0; i < xs.length; i++) {
+                    xs[i] = at.get(i)[0];
+                    ys[i] = at.get(i)[1];
+                    ink[i] = inkAt(g, xs[i], ys[i]);
+                }
+                out.add(new Shape(CHARS.indexOf(e.getKey()), gw, xs, ys, ink));
+            }
+        }
+        return shapes = out;
+    }
+
+    private static float inkAt(float[][] g, int x, int y) {
+        return y >= 0 && y < g.length && x >= 0 && x < g[0].length ? g[y][x] : 0;
+    }
+
+    private static boolean touchesStroke(float[][] g, int x, int y) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) if (inkAt(g, x + dx, y + dy) > STRONG) return true;
+        }
+        return false;
+    }
+
+    /** The number in the cell at (x, y), or "" if there is none. */
+    private String readShapes(BufferedImage img, int x, int y) {
+        float[][] white = new float[h][w], bright = new float[h][w];
+        for (int row = 0; row < h; row++) {
+            for (int col = 0; col < w; col++) {
+                int px = x + left + col, py = y + top + row;
+                if (px < 0 || py < 0 || px >= img.getWidth() || py >= img.getHeight()) continue;
+                int p = img.getRGB(px, py), red = (p >> 16) & 0xFF, green = (p >> 8) & 0xFF, blue = p & 0xFF;
+                int max = Math.max(red, Math.max(green, blue)), min = Math.min(red, Math.min(green, blue));
+                float grey = limit(1 - (max - min - MAX_TINT) / 30f); // 1 colourless .. 0 clearly coloured
+                white[row][col] = limit((min - 60) / 150f) * grey;
+                bright[row][col] = limit((max - 70) / 140f);
+            }
+        }
+        // placed[character][column after its right edge]
+        Map<Integer, Map<Integer, List<Placed>>> placed = new HashMap<>();
+        for (Shape s : shapes()) {
+            for (int x0 = -1; x0 + s.width() <= w + 1; x0++) {
+                double score = Math.max(fit(s, x0, 0, white, bright),
+                        Math.max(fit(s, x0, -1, white, bright), fit(s, x0, 1, white, bright)));
+                if (score < TOO_POOR) continue;
+                List<Placed> there = placed.computeIfAbsent(s.character(), k -> new HashMap<>())
+                        .computeIfAbsent(x0 + s.width(), k -> new ArrayList<>());
+                int left = x0;
+                if (there.stream().anyMatch(o -> o.x0() == left && o.score() >= score)) continue;
+                there.removeIf(o -> o.x0() == left);
+                there.add(new Placed(x0, score));
+            }
+        }
+        // the number ends near the right edge of the slot
+        Found best = null;
+        Map<String, Found> memo = new HashMap<>();
+        for (int end = w - Math.round(w * 7 / 40f); end <= w + 1; end++) {
+            Found f = endingAt(end, Part.LAST, 0, false, placed, memo);
+            if (f != null && (best == null || f.score() > best.score())) best = f;
+        }
+        return best == null || best.score() <= 0 ? "" : best.text();
+    }
+
+    private static float limit(float v) { return Math.max(0, Math.min(1, v)); }
+
+    /** How well a shape fits with its left edge at x0, moved down by dy rows (higher is better). */
+    private double fit(Shape s, int x0, int dy, float[][] white, float[][] bright) {
+        double score = 0;
+        for (int i = 0; i < s.xs().length; i++) {
+            float ink = s.ink()[i], isWhite = inkAt(white, x0 + s.xs()[i], s.ys()[i] + dy);
+            float isBright = inkAt(bright, x0 + s.xs()[i], s.ys()[i] + dy);
+            if (ink > STRONG) score += 1 - MISS * Math.abs(ink - isWhite);
+            else if (ink > 0) score -= 0.5 * Math.min(Math.abs(ink - isWhite), Math.abs(ink - isBright)); // soft edge
+            else score -= isBright; // the outline must be dark
+        }
+        return score;
+    }
+
+    /** What comes next, reading right to left: "17351" is all WHOLE, "288.3K" is K, TENTH, POINT, then digits. */
+    private enum Part { LAST, WHOLE, TENTH_K, TENTH_M, POINT_K, POINT_M, BEFORE_K, BEFORE_M }
+
+    /**
+     * Best number (or the left part of one) whose last character ends at column end. digits: whole digits so far.
+     * onlySeven: that last character must be a 7.
+     */
+    private Found endingAt(int end, Part part, int digits, boolean onlySeven, Map<Integer, Map<Integer, List<Placed>>> placed,
+                           Map<String, Found> memo) {
+        String key = end + " " + part + " " + digits + " " + onlySeven;
+        if (memo.containsKey(key)) return memo.get(key);
+        Found best = null;
+        for (int c = 0; c < CHARS.length(); c++) {
+            if (onlySeven && c != 7) continue;
+            boolean digit = c < DOT;
+            Part next = switch (part) {
+                case LAST -> digit ? Part.WHOLE : c == K ? Part.TENTH_K : c == M ? Part.TENTH_M : null;
+                case TENTH_K -> digit ? Part.POINT_K : null;
+                case TENTH_M -> digit ? Part.POINT_M : null;
+                case POINT_K -> c == DOT ? Part.BEFORE_K : null;
+                case POINT_M -> c == DOT ? Part.BEFORE_M : null;
+                default -> digit ? part : null;
+            };
+            if (next == null) continue;
+            boolean whole = digit && (next == Part.WHOLE || next == Part.BEFORE_K || next == Part.BEFORE_M);
+            int count = whole ? digits + 1 : digits;
+            // the forms the game writes: up to 99999, 100.0K - 999.9K, 1.0M and up
+            boolean canStart = whole && c != 0 && (next != Part.BEFORE_K || count == 3);
+            boolean canGoOn = !whole || count < (next == Part.WHOLE ? 5 : 3);
+            boolean dotNext = next == Part.POINT_K || next == Part.POINT_M;
+            for (Placed p : placed.getOrDefault(c, Map.of()).getOrDefault(end, List.of())) {
+                double score = p.score() - CHAR_PRICE;
+                if (canStart && (best == null || score > best.score())) best = new Found(CHARS.substring(c, c + 1), score);
+                if (!canGoOn) continue;
+                // the game can tuck the dot under the digit after it, and a 4 under the 7 before it
+                for (int gap = dotNext ? -3 : c == DOT || c == 4 ? -1 : 0; gap <= maxGap + 2; gap++) {
+                    Found rest = endingAt(p.x0() - gap, next, count, c == 4 && gap < 0 && !dotNext, placed, memo);
+                    if (rest != null && (best == null || rest.score() + score > best.score())) {
+                        best = new Found(rest.text() + CHARS.charAt(c), rest.score() + score);
+                    }
+                }
+            }
+        }
+        memo.put(key, best);
+        return best;
+    }
+
     // ---------------------------------------------------------------- text extraction
 
     /** "Ink" (0..1) of the text area: bright, colourless pixels with the dark outline the game draws round text. */
-    private float[][] band(BufferedImage img, int x, int y, int size) {
+    private float[][] band(BufferedImage img, int x, int y, int size, int outline) {
         final int H = h, W = w, TOP = top, LEFT = left, RIGHT = right;
         BufferedImage src = img;
         int bx = x, by = y;
@@ -334,7 +518,7 @@ public final class QuantityReader {
                 if (px < 2) continue; // the capture can cut off the left of the first column
                 if (row < aboveText) continue; // big icons reach down here; no digit ever does
                 float v = ink(src.getRGB(px, py));
-                if (v > 0 && !nearDark(src, px, py)) v = 0; // bright icon detail, not text
+                if (v > 0 && !nearDark(src, px, py, outline)) v = 0; // bright icon detail, not text
                 b[row][col] = v;
             }
         }
@@ -348,11 +532,11 @@ public final class QuantityReader {
         return Math.max(0, Math.min(1, (min - 60) / 150f));
     }
 
-    private static boolean nearDark(BufferedImage img, int px, int py) {
+    private static boolean nearDark(BufferedImage img, int px, int py, int outline) {
         for (int dy = -2; dy <= 2; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
                 int p = img.getRGB(px + dx, py + dy);
-                if (Math.max((p >> 16) & 0xFF, Math.max((p >> 8) & 0xFF, p & 0xFF)) < 45) return true;
+                if (Math.max((p >> 16) & 0xFF, Math.max((p >> 8) & 0xFF, p & 0xFF)) < outline) return true;
             }
         }
         return false;
@@ -518,7 +702,7 @@ public final class QuantityReader {
      */
     public boolean learn(BufferedImage screenshot, int x, int y, int size, String text) {
         if (anySize && size != box) return new QuantityReader(size, glyphs, true).learn(screenshot, x, y, size, text);
-        float[][] b = band(screenshot, x, y, size);
+        float[][] b = band(screenshot, x, y, size, DARK_OUTLINE);
         if (b == null) return false;
         List<Seg> segs = segments(b);
         int n = text.length();
@@ -528,12 +712,16 @@ public final class QuantityReader {
             joined.add(merge(segs.subList(n - 1, segs.size())));
             segs = joined;
         }
-        if (segs.size() == n - 1 && text.contains(".")) {
+        if (segs.size() == n - 1 && text.contains(".") && segs.stream().noneMatch(this::isDot)) {
             // the dot is hidden in the digit after it: learn that digit with the dot as part of it
+            // (if a dot is seen, two digits are touching instead, and the cell is skipped below)
             text = text.replace(".", "");
             n--;
         }
         if (segs.size() != n) return false;
+        for (int i = 0; i < n; i++) { // a piece this wide is two touching digits, not one
+            if (DIGITS.indexOf(text.charAt(i)) >= 0 && segs.get(i).x1() - segs.get(i).x0() > minSplit + 1) return false;
+        }
         if (anySize && !setLine(segs)) return false;
         for (int i = 0; i < segs.size(); i++) {
             Seg s = segs.get(i);
@@ -541,6 +729,7 @@ public final class QuantityReader {
             if (!anySize) for (int row = 0; row < h; row++) System.arraycopy(s.ink()[row], s.x0(), g[row], 0, s.x1() - s.x0());
             glyphs.computeIfAbsent(text.charAt(i), k -> new ArrayList<>()).add(g);
         }
+        shapes = null;
         return true;
     }
 

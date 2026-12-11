@@ -34,7 +34,7 @@
     color: #d1caca;
     text-align: left;
 }
-#summary-search {
+#summary-search, #craft-search {
     padding: 8px 12px;
     min-width: 220px;
     border: 1px solid #8b6f2f;
@@ -108,10 +108,47 @@
 
 .empty { opacity: 0.8; }
 
+/* The buttons that switch between the storage value and what can be crafted */
+.view-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 6px 0 24px;
+}
+.view-links a {
+    padding: 10px 22px;
+    border: 1px solid #8b6f2f;
+    border-radius: 8px;
+    background: #1b1b1b;
+    color: #d4af37;
+    text-decoration: none;
+}
+.view-links a:hover { background: #2a2417; }
+.view-links a[aria-current] { background: #d4af37; color: #1b1b1b; font-weight: bold; }
+
+/* Can be crafted */
+.craft-note { color: #d1caca; font-size: 13px; text-align: center; }
+.craft-uses { display: block; margin-top: 3px; color: #a8a0a0; font-size: 12px; }
+.craft-need { display: block; margin-top: 3px; color: #f0c75e; font-size: 13px; }
+.part-sub { margin: 24px 0 10px; color: #d4af37; font-size: 18px; text-align: center; }
+.craft-more { margin: 18px 0; }
+#craft-search { display: block; margin: 0 auto 14px; width: 320px; }
+.craft-more summary {
+    padding: 10px 16px;
+    border: 1px solid #8b6f2f;
+    border-radius: 8px;
+    background: rgba(20, 20, 20, 0.88);
+    color: #d4af37;
+    cursor: pointer;
+}
+.summary-table .gain { color: #6fdc9a; font-weight: bold; }
+.summary-table .loss { color: #ff8a8a; }
+
 /* Phones */
 @media (max-width: 600px) {
     .table-wrap { overflow-x: auto; }    /* narrow screens: slide the table sideways if it doesn't fit */
     .value-total .amount { font-size: 28px; }
     .summary-table th, .summary-table td { padding: 8px 10px; }
-    #summary-search { min-width: 0; width: 100%; }
+    #summary-search, #craft-search { min-width: 0; width: 100%; box-sizing: border-box; }
 }

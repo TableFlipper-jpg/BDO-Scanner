@@ -301,16 +301,48 @@ public class Server {
             }
             java.util.List<StorageValue.Line> lines = StorageValue.valueStorage(totals, prices);
             StorageValue.writeCsv(lines, StorageValue.defaultOutput(totals));
+            String crafted = craftedJson(totals, lines);
 
             java.util.List<String> ids = lines.stream().map(StorageValue.Line::id).filter(id -> !id.isEmpty()).toList();
             java.util.Map<String, MarketStatus.Status> status = MarketStatus.forIds(ids, REGION);
 
             return "{\"screenshot\":\"" + jsonText(screenshot) + "\",\"pricedAt\":" + System.currentTimeMillis()
-                    + ",\"rows\":" + valueJson(lines, status) + "}";
+                    + ",\"crafted\":" + crafted + ",\"rows\":" + valueJson(lines, status) + "}";
         } catch (IOException | InterruptedException | RuntimeException e) {
             System.out.println("Could not price " + screenshot + ": " + e);
             return "{\"screenshot\":\"" + jsonText(screenshot) + "\",\"rows\":[]}";
         }
+    }
+
+    /** The crafting plan, leftovers and other crafts as JSON. null if that part fails, so the rest still shows. */
+    static String craftedJson(Path totals, java.util.List<StorageValue.Line> storage) {
+        try {
+            CraftedValue.Result r = CraftedValue.forScan(totals, storage, REGION, MARKET_FILE);
+            Path csv = StorageValue.defaultOutput(totals);
+            CraftedValue.writeCsv(r, csv.resolveSibling(
+                    csv.getFileName().toString().replace("-storage-value.csv", "-crafted-value.csv")));
+            String leftovers = r.leftovers().stream().map(l -> "{\"Item\":\"" + jsonText(l.name()) + "\",\"Quantity\":"
+                    + l.quantity() + ",\"Value\":" + l.value() + "}").collect(Collectors.joining(",", "[", "]"));
+            return "{\"plan\":" + craftsJson(r.plan()) + ",\"leftovers\":" + leftovers
+                    + ",\"all\":" + craftsJson(r.all()) + ",\"missing\":" + craftsJson(r.missing()) + "}";
+        } catch (IOException | InterruptedException | RuntimeException e) {
+            System.out.println("Could not work out crafting for " + totals.getFileName() + ": " + e);
+            return "null";
+        }
+    }
+
+    static String craftsJson(java.util.List<CraftedValue.Craft> crafts) {
+        return crafts.stream().map(c -> "{\"Item\":\"" + jsonText(c.made().name()) + "\",\"CanMake\":" + c.made().quantity()
+                + ",\"Value\":" + c.value() + ",\"IngredientsValue\":" + c.ingredientsValue() + ",\"Profit\":" + c.profit()
+                + ",\"Uses\":" + itemsJson(c.used()) + ",\"Bonus\":" + itemsJson(c.bonus())
+                + ",\"Need\":" + (c.need() == null ? "null" : itemsJson(java.util.List.of(c.need())))
+                + ",\"NoPrice\":\"" + jsonText(String.join(", ", c.noPrice())) + "\"}")
+                .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    static String itemsJson(java.util.List<CraftedValue.Item> items) {
+        return items.stream().map(i -> "{\"Item\":\"" + jsonText(i.name()) + "\",\"Quantity\":" + i.quantity() + "}")
+                .collect(Collectors.joining(",", "[", "]"));
     }
 
     /** StorageValue's lines plus MarketStatus's answers, as a JSON array for the page. */

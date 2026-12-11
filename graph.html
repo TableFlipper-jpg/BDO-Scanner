@@ -25,75 +25,222 @@
 <main>
     <section class="card summary-card">
         <h2>Raw Materials</h2>
-        <div style="width: 100%; max-width: 450px;">
+        <div style="width: 100%; max-width: 900px;">
             <canvas id="rawChart"></canvas>
         </div>
     </section>
 
     <section class="card summary-card">
         <h2>Crafted Materials</h2>
-        <div style="width: 100%; max-width: 450px;">
+        <div style="width: 100%; max-width: 900px;">
             <canvas id="craftedChart"></canvas>
         </div>
     </section>
 
-    <!-- libraries for charts.js to read csv files -->
+    <!-- library that draws the charts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <script>
-      // the files are read from here to the server
-        const RAW_CSV     = 'test.csv';
-        const CRAFTED_CSV = 'crafted_materials.csv';
-
         //this  is for the chart color text 
         Chart.defaults.color = '#eeeeee';
-        loadCsv(RAW_CSV, 'rawChart', 'Raw Materials');
-        loadCsv(CRAFTED_CSV, 'craftedChart', 'Crafted Materials');
+        // wait for main.js to load first
+        document.addEventListener('DOMContentLoaded', loadCharts);
 
 
-        function loadCsv(path, canvasId, title){
-        Papa.parse(path,{
-        download: true,       
-        header: true,
-        skipEmptyLines: true,
-        transformHeader: h => h.trim().toLowerCase(),
-        complete: function (results){
-        const rows = results.data
-          .filter(row => row.id && row.total_value)  // this filter will  skip the total row and empty rows
-          .sort((a, b) => Number(b.total_value) - Number(a.total_value))
-          .slice(0, 6);  
-          // in here I'm limiting the chart slices as you can change that based on what you want 
-
-          const labels = rows.map(row => row.name + ' (' + row.id + ')');
-        const values = rows.map(row => Number(row.total_value));
-        
-        
-
-      drawPie(canvasId, title, labels, values);},
-      error: function () {
-      document.getElementById(canvasId).outerHTML =
-      '<p> can not load the informatoin  ' + path   + '</p>';
-          }
-      });
-  }
-
-
-
-    function drawPie(canvasId, title,  labels, values){
-            new Chart (document.getElementById(canvasId),{
-            type: 'pie',
-            data:{
-            labels: labels,
-            datasets: [{label:
-              'Total Value',data: values } ]},
-              options: {
-              plugins: {title: {
-              display: true, text: title,
-              color: '#d4af37'}
+        // draws both charts from the last scan
+        async function loadCharts(){
+            let data = null;
+            try {
+                // website visitors: the scan saved in their browser
+                if (REMOTE) {
+                    data = JSON.parse(localStorage.getItem('lastValue') || 'null');
+                } else {
+                    const answer = await fetch(API + '/value', { headers: HEADERS });
+                    if (!answer.ok) throw new Error(answer.status);
+                    data = await answer.json();
                 }
+            } catch (e) {
+                showMessage('rawChart', 'Could not load your last scan. Is the scanner running?');
+                showMessage('craftedChart', 'Could not load your last scan. Is the scanner running?');
+                return;
             }
-      });
-  }
+            drawRaw(data);
+            drawCrafted(data);
+        }
+
+        // what is in the storage now
+        function drawRaw(data){
+            // most valuable first
+            const rows = ((data && data.rows) || [])
+                .filter(row => row.Value)
+                .sort((a, b) => b.Value - a.Value);
+            if (!rows.length) {
+                showMessage('rawChart', 'No scan yet. Upload a screenshot on the home page.');
+                return;
+            }
+            drawPie('rawChart', 'Raw Materials', rows.map(row => row.Item), rows.map(row => row.Value));
+        }
+
+        // what the crafting plan makes (the same plan as on the Summary page)
+        function drawCrafted(data){
+            if (!data || !data.rows || !data.rows.length) {
+                showMessage('craftedChart', 'No scan yet. Upload a screenshot on the home page.');
+                return;
+            }
+            if (!data.crafted || !data.crafted.plan) {
+                showMessage('craftedChart', "Crafting results aren't available for this scan.");
+                return;
+            }
+            // two recipes can make the same item, so add those together
+            const totals = new Map();
+            data.crafted.plan.filter(craft => craft.Value > 0)
+                .forEach(craft => totals.set(craft.Item, (totals.get(craft.Item) || 0) + craft.Value));
+            const items = [...totals].sort((a, b) => b[1] - a[1]);
+            if (!items.length) {
+                showMessage('craftedChart', 'Nothing in this storage is worth crafting right now.');
+                return;
+            }
+            drawPie('craftedChart', 'Crafted Materials (value after tax)', items.map(i => i[0]), items.map(i => i[1]));
+        }
+
+        // shows text instead of the chart
+        function showMessage(canvasId, text){
+            const p = document.createElement('p');
+            p.textContent = text;
+            document.getElementById(canvasId).replaceWith(p);
+        }
+
+        // slice settings, change these to show more or fewer items
+        const MIN_SHARE = 0.02;   // smaller than 2% goes into Other
+        const MAX_SLICES = 16;
+        const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+        const OTHER_COLOR = '#7a7a7a';
+
+        const percent = share => share < 0.001 ? '<0.1%' : (share * 100).toFixed(1) + '%';
+
+        // cuts long names so they fit next to the chart
+        function fitText(ctx, text, width){
+            if (ctx.measureText(text).width <= width) return text;
+            while (text && ctx.measureText(text + '...').width > width) text = text.slice(0, -1);
+            return text + '...';
+        }
+
+        // draws a line from each slice to its name
+        const labelLines = {
+            id: 'labelLines',
+            afterDraw(chart){
+                if (chart.width < 600) return;
+                const ctx = chart.ctx;
+                const total = chart.data.datasets[0].data.reduce((sum, v) => sum + v, 0);
+                const gap = 22;
+                const sides = { left: [], right: [] };
+
+                chart.getDatasetMeta(0).data.forEach((arc, i) => {
+                    const angle = (arc.startAngle + arc.endAngle) / 2;
+                    const x = Math.cos(angle), y = Math.sin(angle);
+                    sides[x < 0 ? 'left' : 'right'].push({
+                        i, arc, x, y,
+                        labelY: arc.y + y * (arc.outerRadius + 18)
+                    });
+                });
+
+                ctx.save();
+                ctx.font = '13px Arial, sans-serif';
+                ctx.textBaseline = 'middle';
+                for (const side of ['left', 'right']) {
+                    const labels = sides[side].sort((a, b) => a.labelY - b.labelY);
+                    const top = chart.chartArea.top + 8, bottom = chart.height - 12;
+
+                    // keep the names from overlapping
+                    labels.forEach((l, n) => {
+                        l.labelY = Math.max(l.labelY, n ? labels[n - 1].labelY + gap : top);
+                    });
+                    for (let n = labels.length - 1; n >= 0; n--) {
+                        const limit = n === labels.length - 1 ? bottom : labels[n + 1].labelY - gap;
+                        labels[n].labelY = Math.min(labels[n].labelY, limit);
+                    }
+
+                    const dir = side === 'left' ? -1 : 1;
+                    ctx.textAlign = side === 'left' ? 'right' : 'left';
+                    for (const l of labels) {
+                        const r = l.arc.outerRadius;
+                        const endX = l.arc.x + dir * (r + 28);
+                        ctx.strokeStyle = chart.data.datasets[0].backgroundColor[l.i];
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(l.arc.x + l.x * r, l.arc.y + l.y * r);
+                        ctx.lineTo(l.arc.x + l.x * (r + 10), l.arc.y + l.y * (r + 10));
+                        ctx.lineTo(endX, l.labelY);
+                        ctx.stroke();
+
+                        const share = '  ' + percent(chart.data.datasets[0].data[l.i] / total);
+                        const textX = endX + dir * 6;
+                        const room = (side === 'left' ? textX : chart.width - textX) - ctx.measureText(share).width - 4;
+                        ctx.fillStyle = '#eeeeee';
+                        ctx.fillText(fitText(ctx, chart.data.labels[l.i], room) + share, textX, l.labelY);
+                    }
+                }
+                ctx.restore();
+            }
+        };
+
+        // lists the items that were grouped into Other
+        function listOther(box, names, values, total){
+            const details = document.createElement('details');
+            details.style.cssText = 'width: 100%; max-width: 560px; color: #d1caca; cursor: pointer;';
+            const rows = names.map((name, i) => `
+                <tr><td style="text-align: left; padding: 4px 12px;">${esc(name)}</td>
+                <td style="text-align: right; padding: 4px 12px;">${values[i].toLocaleString('en-US')}</td>
+                <td style="text-align: right; padding: 4px 12px;">${percent(values[i] / total)}</td></tr>`).join('');
+            details.innerHTML = `<summary style="text-align: center;">Show the ${names.length} items in Other</summary>
+                <table style="width: 100%; margin-top: 12px;">${rows}</table>`;
+            box.after(details);
+        }
+
+        function drawPie(canvasId, title, labels, values){
+            const canvas = document.getElementById(canvasId);
+            const total = values.reduce((sum, v) => sum + v, 0);
+
+            // big items get a slice, the rest go into Other
+            let count = values.filter(v => v / total >= MIN_SHARE).length;
+            count = Math.min(Math.max(count, 5), MAX_SLICES);
+            if (values.length - count <= 1) count = values.length;
+
+            const names = labels.slice(0, count);
+            const sizes = values.slice(0, count);
+            const colors = names.map((_, i) => COLORS[i % COLORS.length]);
+            if (count < values.length) {
+                const rest = values.slice(count);
+                names.push(`Other (${rest.length} items)`);
+                sizes.push(rest.reduce((sum, v) => sum + v, 0));
+                colors.push(OTHER_COLOR);
+                listOther(canvas.parentElement, labels.slice(count), rest, total);
+            }
+
+            const small = () => canvas.parentElement.clientWidth < 600;
+            canvas.parentElement.style.height = (small() ? 340 + names.length * 24 : 500) + 'px';
+            new Chart(canvas, {
+                type: 'pie',
+                data: {
+                    labels: names,
+                    datasets: [{ label: 'Total Value', data: sizes, backgroundColor: colors, borderColor: '#30250f', borderWidth: 2 }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    layout: { padding: () => small() ? 0 : { left: 210, right: 210, top: 24, bottom: 24 } },
+                    plugins: {
+                        title: { display: true, text: title, color: '#d4af37' },
+                        // phones are too narrow for the lines, so they get a legend
+                        legend: { display: small(), position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: item => ` ${item.raw.toLocaleString('en-US')} silver (${percent(item.raw / total)})`
+                            }
+                        }
+                    }
+                },
+                plugins: [labelLines]
+            });
+        }
 </script>
 </main>
 

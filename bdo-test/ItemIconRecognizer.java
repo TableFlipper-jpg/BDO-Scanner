@@ -224,7 +224,7 @@ public final class ItemIconRecognizer {
     private static final double DIFFERENT_PICTURE = 0.04;     // icons further apart than this are different pictures (for lead)
     private static final double HIDDEN_CLOSE = 0.04, HIDDEN_LEAD = 1.2; // a mostly hidden icon this close and this far ahead is UNSURE
     private static final float CHROMA_WEIGHT = 2f;            // colour differences count this much more than brightness
-    private static final int RERANK = 8;                      // at most this many close candidates are compared again...
+    private static final int RERANK = 12;                     // at most this many close candidates are compared again...
     private static final double RERANK_MARGIN = 0.015;        // ...if within this distance of the best one
     // A match's distance divided by an empty slot's distance (see match()). Correct matches measured 0.15 - 0.52
     // (the high end: icons mostly hidden by the quantity), wrong ones from 0.36 up; the bands in between are UNSURE.
@@ -248,7 +248,7 @@ public final class ItemIconRecognizer {
     /** thumb: G x G blocks of r,g,b. weight: per block, the share of pixels not hidden by quantity text (0..1). */
     private record Feature(float[] thumb, float[] weight, double grayStd) { }
     /** One reference icon. names: every item drawn with this icon (first one is reported as the match). */
-    private record Entry(List<ItemInfo> names, Feature feature) {
+    private record Entry(List<ItemInfo> names, Feature feature, BufferedImage picture) {
         ItemInfo info() { return names.get(0); }
     }
 
@@ -272,28 +272,24 @@ public final class ItemIconRecognizer {
     }
 
     /**
-     * True if digit examples exist for slots of this size (+-1 px), or an any-size reader is loaded. Without
+     * True if digit examples exist for slots of this size, or an any-size reader is loaded. Without
      * either, the quantities are read by scaling the slot to the nearest size that has examples (unreliable).
      */
     public boolean hasQuantityGlyphsFor(int slotSize) {
-        return anySizeReader != null || quantityReaders.keySet().stream().anyMatch(b -> Math.abs(b - slotSize) <= 1);
+        return anySizeReader != null || quantityReaders.containsKey(slotSize);
     }
 
-    /** True if this slot size has examples of its own (+-1 px); other sizes use the any-size reader. */
+    /** True if this slot size has examples of its own; other sizes use the any-size reader. */
     public boolean hasOwnQuantityGlyphsFor(int slotSize) {
-        return quantityReaders.keySet().stream().anyMatch(b -> Math.abs(b - slotSize) <= 1);
+        return quantityReaders.containsKey(slotSize);
     }
 
     /**
-     * The reader for this slot size: one made at this size (+-1 px) if there is one, as it reads its own size
-     * best; otherwise the any-size reader; otherwise the one made at the nearest size (null if there is none).
+     * The reader for this slot size: one made at exactly this size if there is one, as it reads its own size best
+     * (the font can differ a lot between sizes 1 px apart); otherwise the any-size reader; otherwise the one made at the nearest size (null if there is none).
      */
     private QuantityReader quantityReaderFor(int slotSize) {
-        QuantityReader own = null; // the closest within 1 px (an exact match first)
-        for (var e : quantityReaders.entrySet()) {
-            int d = Math.abs(e.getKey() - slotSize);
-            if (d <= 1 && (own == null || d < Math.abs(own.box() - slotSize))) own = e.getValue();
-        }
+        QuantityReader own = quantityReaders.get(slotSize);
         if (own != null) return own;
         if (anySizeReader != null) return anySizeReader;
         QuantityReader best = null;
@@ -405,7 +401,8 @@ public final class ItemIconRecognizer {
                         List<ItemInfo> infos = known == null
                                 ? List.of(new ItemInfo(number, null, -1, null))
                                 : List.copyOf(known.values());
-                        return new Entry(infos, featureOf(toCell(withoutGlow(img)), false));
+                        BufferedImage picture = withoutGlow(img);
+                        return new Entry(infos, featureOf(toCell(picture), false), picture);
                     } catch (IOException e) {
                         return null;
                     }
@@ -422,7 +419,7 @@ public final class ItemIconRecognizer {
             for (int i = unique.size() - 1; i >= 0 && unique.get(i).info().iconId() == e.info().iconId(); i--) {
                 Entry u = unique.get(i);
                 if (distance(u.feature(), e.feature()) <= DUPLICATE_PICTURE) {
-                    unique.set(i, new Entry(mergedNames(u.names(), e.names()), u.feature()));
+                    unique.set(i, new Entry(mergedNames(u.names(), e.names()), u.feature(), u.picture()));
                     duplicate = true;
                     break;
                 }
@@ -549,7 +546,7 @@ public final class ItemIconRecognizer {
         QuantityReader quantities = quantityReaderFor(size);
         return data.parallelStream()
                 .map(c -> {
-                    Match m = match(c.features(), c.grade(), c.row(), c.column());
+                    Match m = match(c.features(), c.grade(), c.row(), c.column(), pixelsOf(screenshot, c.x(), c.y(), size));
                     return m.empty() || quantities == null ? m : m.withQuantity(quantities.read(screenshot, c.x(), c.y(), size));
                 })
                 .filter(m -> includeEmpty || !m.empty())
@@ -559,7 +556,7 @@ public final class ItemIconRecognizer {
 
     /** Identifies a single icon image (any size; it is scaled to a 45 x 45 cell). */
     public Match identify(BufferedImage icon) {
-        return match(List.of(featureOf(toCell(icon), true)), -1, 0, 0);
+        return match(List.of(featureOf(toCell(icon), true)), -1, 0, 0, null);
     }
 
     private record CellData(int row, int column, int x, int y, int grade, List<Feature> features) { }
@@ -608,10 +605,10 @@ public final class ItemIconRecognizer {
     /**
      * Closest icon to any of the cell's shifted features (every candidate is compared, no shortlist needed).
      * When several icons come out close, they are usually the same picture with a different tint (most elixirs
-     * are one flask with a different liquid colour), so those are compared again on only the blocks where they
-     * differ from each other.
+     * are one flask with a different liquid colour), so those are compared again pixel by pixel. Without slot
+     * pixels they are compared on only the blocks where they differ from each other.
      */
-    private static Best bestOf(List<Feature> fs, List<Entry> candidates) {
+    private static Best bestOf(List<Feature> fs, List<Entry> candidates, SlotPixels slot) {
         List<Best> all = new ArrayList<>();
         for (Entry e : candidates) {
             Best b = null;
@@ -630,6 +627,7 @@ public final class ItemIconRecognizer {
             close.add(b);
         }
         if (close.size() < 2) return first;
+        if (slot != null) return closestPixels(close, slot);
 
         // block weight: how much the close candidates disagree there
         float[] spread = new float[G * G];
@@ -656,17 +654,98 @@ public final class ItemIconRecognizer {
         return winner;
     }
 
+    /** A slot's pixels plus a 1 px border, at the screenshot's own size. hidden: covered by the quantity text. */
+    private record SlotPixels(int size, int[] rgb, boolean[] hidden) { }
+
+    /** The pixels of the slot at (x, y), or null if it touches the edge of the screenshot. */
+    private static SlotPixels pixelsOf(BufferedImage img, int x, int y, int size) {
+        if (x < 1 || y < 1 || x + size + 1 > img.getWidth() || y + size + 1 > img.getHeight()) return null;
+        int w = size + 2;
+        int[] px = img.getRGB(x - 1, y - 1, w, w, null, 0, w);
+        int textTop = 1 + (int) Math.round(size * (R0 + TEXT_TOP) / (double) CELL);
+        return new SlotPixels(size, px, textPixels(px, w, textTop));
+    }
+
+    /** The close candidate whose picture, drawn at the slot's size, matches the slot best. */
+    private static Best closestPixels(List<Best> close, SlotPixels slot) {
+        Best winner = close.get(0);
+        double least = Double.MAX_VALUE;
+        for (Best b : close) {
+            // the game can draw an icon between two pixels, so half-pixel positions are tried too
+            for (double moveY : new double[]{-0.25, 0.25}) {
+                for (double moveX : new double[]{-0.25, 0.25}) {
+                    float[] drawn = drawAt(b.entry().picture(), slot.size(), moveX, moveY);
+                    for (int dy = 0; dy <= 2; dy++) {
+                        for (int dx = 0; dx <= 2; dx++) {
+                            double d = pixelDistance(drawn, slot, dx, dy);
+                            if (d < least) {
+                                least = d;
+                                winner = b;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return winner;
+    }
+
+    /** Mean colour difference between a drawn icon and the slot, moved by dx, dy, leaving out the quantity text. */
+    private static double pixelDistance(float[] drawn, SlotPixels slot, int dx, int dy) {
+        int n = slot.size(), w = n + 2, border = Math.max(1, Math.round(n * R0 / (float) CELL));
+        double sum = 0;
+        int count = 0;
+        for (int y = border; y < n - border; y++) {
+            for (int x = border; x < n - border; x++) {
+                int p = (y + dy) * w + x + dx, o = (y * n + x) * 3;
+                if (slot.hidden()[p]) continue;
+                int v = slot.rgb()[p];
+                sum += colourDifference(drawn[o] - ((v >> 16) & 0xFF), drawn[o + 1] - ((v >> 8) & 0xFF), drawn[o + 2] - (v & 0xFF));
+                count++;
+            }
+        }
+        return count == 0 ? Double.MAX_VALUE : sum / count;
+    }
+
+    /** Draws an icon n x n pixels big, moved by part of a pixel: r,g,b per pixel. */
+    private static float[] drawAt(BufferedImage icon, int n, double moveX, double moveY) {
+        int iw = icon.getWidth(), ih = icon.getHeight();
+        int[] px = icon.getRGB(0, 0, iw, ih, null, 0, iw);
+        float[] out = new float[n * n * 3];
+        for (int y = 0; y < n; y++) {
+            double sy = (y + 0.5 + moveY) * ih / n - 0.5;
+            int y0 = (int) Math.floor(sy);
+            for (int x = 0; x < n; x++) {
+                double sx = (x + 0.5 + moveX) * iw / n - 0.5;
+                int x0 = (int) Math.floor(sx);
+                // mix the four nearest pixels of the icon
+                for (int i = 0; i < 4; i++) {
+                    int right = i & 1, down = i >> 1;
+                    double share = (right == 1 ? sx - x0 : 1 - sx + x0) * (down == 1 ? sy - y0 : 1 - sy + y0);
+                    int p = px[Math.max(0, Math.min(ih - 1, y0 + down)) * iw + Math.max(0, Math.min(iw - 1, x0 + right))];
+                    if ((p >>> 24) == 0) p = CELL_BACKGROUND.getRGB();
+                    int o = (y * n + x) * 3;
+                    out[o] += share * ((p >> 16) & 0xFF);
+                    out[o + 1] += share * ((p >> 8) & 0xFF);
+                    out[o + 2] += share * (p & 0xFF);
+                }
+            }
+        }
+        return out;
+    }
+
     /**
      * fs: the same screenshot cell at slightly different offsets, unshifted one first.
      * grade: grade read from the cell's border, or -1; when known, only items of that grade are considered.
+     * slot: the cell's own pixels, or null.
      */
-    private Match match(List<Feature> fs, int grade, int row, int column) {
+    private Match match(List<Feature> fs, int grade, int row, int column, SlotPixels slot) {
         if (fs.get(0).grayStd() < EMPTY_STD) {
             return new Match(row, column, Status.EMPTY, null, Double.NaN, 0, 0, 0, List.of(), null);
         }
 
         List<Entry> candidates = candidatesFor(grade);
-        Best found = bestOf(fs, candidates);
+        Best found = bestOf(fs, candidates, slot);
         Entry best = found == null ? null : found.entry();
         double bestDistance = found == null ? Double.NaN : found.distance();
         if (best == null) return new Match(row, column, Status.NOT_RECOGNISED, null, Double.NaN, 1, 1, 0, List.of(), null);
@@ -748,11 +827,16 @@ public final class ItemIconRecognizer {
             if (blockWeight != null) w *= blockWeight[b];
             int o = b * 3;
             float dr = a[o] - c[o], dg = a[o + 1] - c[o + 1], db = a[o + 2] - c[o + 2];
-            float lum = (dr + dg + db) / 3, rg = dr - dg, by = (dr + dg) / 2 - db;
-            sum += w * (Math.abs(lum) + CHROMA_WEIGHT * (Math.abs(rg) + Math.abs(by)) / 2);
+            sum += w * colourDifference(dr, dg, db);
             weight += w;
         }
         return weight == 0 ? 1 : sum / (weight * 255 * (1 + CHROMA_WEIGHT));
+    }
+
+    /** Size of a colour difference: brightness plus two colour axes, with colour counted CHROMA_WEIGHT times. */
+    private static float colourDifference(float dr, float dg, float db) {
+        float lum = (dr + dg + db) / 3, rg = dr - dg, by = (dr + dg) / 2 - db;
+        return Math.abs(lum) + CHROMA_WEIGHT * (Math.abs(rg) + Math.abs(by)) / 2;
     }
 
     // ---------------------------------------------------------------- features
@@ -786,6 +870,25 @@ public final class ItemIconRecognizer {
         return cell;
     }
 
+    /** Which pixels of a w x w picture are white quantity text or its outline, from row top down. */
+    private static boolean[] textPixels(int[] px, int w, int top) {
+        boolean[] hidden = new boolean[w * w];
+        for (int y = top; y < w; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = px[y * w + x];
+                int r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
+                int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+                if (max > 150 && max - min < 45) {
+                    // text pixel: hide it and its outline
+                    for (int yy = Math.max(top, y - 1); yy <= Math.min(w - 1, y + 1); yy++) {
+                        for (int xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) hidden[yy * w + xx] = true;
+                    }
+                }
+            }
+        }
+        return hidden;
+    }
+
     /**
      * Colour thumbnail of the compared part of a cell. With maskText, the white quantity digits (and the dark
      * outline around them) in the lower part are left out, so the icon underneath can still be compared.
@@ -793,22 +896,7 @@ public final class ItemIconRecognizer {
     private static Feature featureOf(BufferedImage cell, boolean maskText) {
         int[] px = cell.getRGB(R0, R0, RS, RS, null, 0, RS);
 
-        boolean[] hidden = new boolean[RS * RS];
-        if (maskText) {
-            for (int y = TEXT_TOP; y < RS; y++) {
-                for (int x = 0; x < RS; x++) {
-                    int p = px[y * RS + x];
-                    int r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
-                    int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
-                    if (max > 150 && max - min < 45) {
-                        // text pixel: hide it and its outline
-                        for (int yy = Math.max(TEXT_TOP, y - 1); yy <= Math.min(RS - 1, y + 1); yy++) {
-                            for (int xx = Math.max(0, x - 1); xx <= Math.min(RS - 1, x + 1); xx++) hidden[yy * RS + xx] = true;
-                        }
-                    }
-                }
-            }
-        }
+        boolean[] hidden = maskText ? textPixels(px, RS, TEXT_TOP) : new boolean[RS * RS];
 
         int bs = RS / G;
         float[] thumb = new float[G * G * 3];

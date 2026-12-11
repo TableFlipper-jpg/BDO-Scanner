@@ -33,6 +33,150 @@ function stateTag(row) {
     return tag ? ` <span class="tag ${tag[1]}" title="${esc(row.Message)}">${tag[0]}</span>` : "";
 }
 
+const AFTER_TAX = 0.845;   // what you keep of a sale with a Value Pack
+
+/** Positive numbers get a plus sign. */
+const signed = n => n == null ? "—" : (n > 0 ? "+" : "") + silver(n);
+
+/** "1,000 Wheat, 50 Salt" */
+const itemList = items => (items || []).map(i => `${silver(Math.round(i.Quantity))} ${esc(i.Item)}`).join(", ");
+
+/** A table of crafts. */
+function craftTable(crafts) {
+    // the missing ingredient has no price, so its cost isn't included
+    const before = c => c.Need && c.NoPrice.split(", ").includes(c.Need[0].Item)
+        ? `<small class="craft-uses">before ${esc(c.Need[0].Item)}</small>` : "";
+    return `
+        <div class="table-wrap">
+            <table class="summary-table">
+                <thead><tr>
+                    <th class="rank">#</th>
+                    <th>Item</th>
+                    <th class="num">Can make</th>
+                    <th class="num">Crafted value</th>
+                    <th class="num">Ingredients value</th>
+                    <th class="num">Profit</th>
+                </tr></thead>
+                <tbody>${crafts.map((c, i) => `
+                    <tr class="${c.Value == null ? "unpriced" : ""}">
+                        <td class="rank">${i + 1}</td>
+                        <td>${esc(c.Item)}${c.NoPrice
+                            ? ` <span class="tag gold" title="No market or vendor price, counted as 0: ${esc(c.NoPrice)}">Missing prices</span>` : ""}
+                            ${c.Need ? `<small class="craft-need">Needs ${itemList(c.Need)}</small>` : ""}
+                            <small class="craft-uses">Uses ${itemList(c.Uses)}${c.Bonus.length
+                                ? `<br>Bonus: ${itemList(c.Bonus)}` : ""}</small></td>
+                        <td class="num">${silver(Math.round(c.CanMake))}</td>
+                        <td class="num">${silver(c.Value)}</td>
+                        <td class="num">${silver(c.IngredientsValue)}</td>
+                        <td class="num ${c.Profit > 0 ? "gain" : c.Profit < 0 ? "loss" : ""}">${signed(c.Profit)}${before(c)}</td>
+                    </tr>`).join("")}
+                </tbody>
+            </table>
+        </div>`;
+}
+
+/** What is still in the storage after the plan. */
+function leftoverTable(items) {
+    return `
+        <div class="table-wrap">
+            <table class="summary-table">
+                <thead><tr>
+                    <th class="rank">#</th>
+                    <th>Item</th>
+                    <th class="num">Left over</th>
+                    <th class="num">Value</th>
+                </tr></thead>
+                <tbody>${items.map((r, i) => `
+                    <tr class="${r.Value == null ? "unpriced" : ""}">
+                        <td class="rank">${i + 1}</td>
+                        <td>${esc(r.Item)}</td>
+                        <td class="num">${silver(r.Quantity)}</td>
+                        <td class="num value">${silver(r.Value)}</td>
+                    </tr>`).join("")}
+                </tbody>
+            </table>
+        </div>`;
+}
+
+/** The "Can be crafted" view: the plan, missing one ingredient, the leftovers, then everything craftable. */
+function craftedHtml(crafted) {
+    if (!crafted || !crafted.plan) return '<p class="empty">Crafting results aren\'t available for this scan.</p>';
+    const { plan, leftovers, all, missing } = crafted;
+    const sum = (rows, key) => rows.reduce((total, r) => total + (r[key] || 0), 0);
+    const losing = all.filter(c => c.Profit < 0);
+    const others = all.filter(c => !(c.Profit < 0));   // includes items without a market price
+
+    return `
+        ${plan.length ? `
+            <div class="value-total">
+                <span class="label">Crafting plan profit</span>
+                <span class="amount">${signed(sum(plan, "Profit"))} <small>silver</small></span>
+                <span class="sub">Worth about ${silver(sum(plan, "Value") + sum(leftovers, "Value"))} silver after crafting,
+                    leftovers included</span>
+            </div>
+            <p class="craft-note">Most profitable first, using up ingredients as it goes.
+                Values are after market tax with a Value Pack. Ingredients the market doesn't sell count at their vendor price.</p>
+            ${craftTable(plan)}`
+        : '<p class="empty">Nothing in this storage is worth crafting right now.</p>'}
+
+        ${missing.length ? `
+            <details class="craft-more">
+                <summary>Missing one ingredient (${missing.length})</summary>
+                <p class="craft-note">You have everything else for these. The profit includes buying the missing ingredient,
+                    if the market has enough. "Before" means its price isn't known, so that cost isn't included.</p>
+                ${craftTable(missing)}
+            </details>` : ""}
+
+        ${plan.length ? `
+            <h4 class="part-sub">Leftover items</h4>
+            ${leftoverTable(leftovers)}` : ""}
+
+        ${all.length ? `
+            <h4 class="part-sub">Everything you could craft (${all.length})</h4>
+            <p class="craft-note">Each row is if you only craft that item, so don't add the profits together.</p>
+            <input id="craft-search" type="search" placeholder="Search items or ingredients..."
+                aria-label="Search items or ingredients">
+            <div id="craft-others">
+                ${others.length ? craftTable(others) : '<p class="empty">Everything you could craft would lose silver right now.</p>'}
+            </div>
+            <p id="craft-none" class="empty" hidden>No profitable craft matches your search.</p>
+            ${losing.length ? `
+                <details class="craft-more" id="craft-losing">
+                    <summary>Would lose silver (<span id="losing-count">${losing.length}</span>)</summary>
+                    <p class="craft-note">The ingredients are worth more than the crafted item.</p>
+                    ${craftTable(losing)}
+                </details>` : ""}` : ""}`;
+}
+
+/** The search box above the full list: filters that list and the "Would lose silver" one. */
+function craftSearch() {
+    const search = $("craft-search");
+    if (!search) return;
+    // hides the rows that don't match and returns how many are left
+    const filter = (id, q) => [...document.querySelectorAll(`#${id} tbody tr`)].filter(tr =>
+        !(tr.hidden = !tr.cells[1].textContent.toLowerCase().includes(q))).length;
+    search.oninput = () => {
+        const q = search.value.trim().toLowerCase();
+        if (document.querySelector("#craft-others table")) {
+            const shown = filter("craft-others", q);
+            $("craft-others").hidden = !shown;
+            $("craft-none").hidden = shown > 0;
+        }
+        if ($("craft-losing")) $("losing-count").textContent = filter("craft-losing", q);
+    };
+}
+
+/** Shows the view in the address: summary.html#crafting is the crafting one, anything else the storage value. */
+function showView() {
+    const crafting = location.hash === "#crafting";
+    if (!$("crafting-view")) return;   // no scan yet
+    $("crafting-view").hidden = !crafting;
+    $("storage-view").hidden = crafting;
+    document.querySelectorAll(".view-links a").forEach(a =>
+        a.hash === (crafting ? "#crafting" : "#storage") ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+}
+window.addEventListener("hashchange", showView);
+
 function renderValue(box, data) {
     const rows = (data && data.rows) || [];
     if (!rows.length) {
@@ -44,7 +188,7 @@ function renderValue(box, data) {
     rows.sort((a, b) => (b.Value ?? -1) - (a.Value ?? -1));
 
     const total = rows.reduce((sum, r) => sum + (r.Value || 0), 0);
-    const sellNowTotal = rows.reduce((sum, r) => sum + (r.SellNow == null ? 0 : r.SellNow * r.Quantity), 0);
+    const sellNowTotal = rows.reduce((sum, r) => sum + (r.SellNow == null ? 0 : r.SellNow * r.Quantity * AFTER_TAX), 0);
     const count = state => rows.filter(r => r.State === state).length;
     const unpriced = rows.filter(r => r.Value == null).length;
     const shot = screenshotInfo(data.screenshot);
@@ -52,10 +196,18 @@ function renderValue(box, data) {
         ? new Date(data.pricedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
 
     box.innerHTML = `
+        <nav class="view-links" aria-label="Summary views">
+            <a href="#storage">Storage value</a>
+            <a href="#crafting">Can be crafted</a>
+        </nav>
+
+        <div id="crafting-view" hidden>${craftedHtml(data.crafted)}</div>
+
+        <div id="storage-view">
         <div class="value-total">
             <span class="label">Total storage value</span>
             <span class="amount">${silver(total)} <small>silver</small></span>
-            <span class="sub">Selling everything now: about ${silver(sellNowTotal)} silver</span>
+            <span class="sub">Selling everything now: about ${silver(Math.round(sellNowTotal))} silver after tax</span>
         </div>
 
         <div class="summary-head">
@@ -74,7 +226,7 @@ function renderValue(box, data) {
         </div>
 
         <div class="table-wrap">
-            <table class="summary-table">
+            <table class="summary-table" id="storage-table">
                 <thead><tr>
                     <th class="rank">#</th>
                     <th>Item</th>
@@ -94,12 +246,15 @@ function renderValue(box, data) {
                     </tr>`).join("")}
                 </tbody>
             </table>
+        </div>
         </div>`;
+    showView();
+    craftSearch();
 
     // typing in the search box hides the rows whose item name doesn't match
     $("summary-search").oninput = e => {
         const q = e.target.value.toLowerCase();
-        box.querySelectorAll("tbody tr").forEach(tr =>
+        box.querySelectorAll("#storage-table tbody tr").forEach(tr =>
             tr.hidden = !tr.cells[1].textContent.toLowerCase().includes(q));
     };
 }
